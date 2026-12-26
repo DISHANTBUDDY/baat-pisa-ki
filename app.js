@@ -1,0 +1,420 @@
+const $ = (selector) => document.querySelector(selector);
+const rupees = (paise) => '₹' + (paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+const thisMonth = () => new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 7);
+
+// Builds elements with textContent, so a payee name can never run as HTML.
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  Object.assign(node, attrs);
+  node.append(...children);
+  return node;
+}
+
+const api = store.api;
+
+let toastTimer;
+function toast(message) {
+  $('#toast').textContent = message;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => ($('#toast').textContent = ''), 3500);
+}
+
+// ---------- tabs ----------
+function openTab(name) {
+  for (const id of ['pay', 'book', 'bill']) $('#tab-' + id).hidden = id !== name;
+  document.querySelectorAll('[data-tab]').forEach((b) => {
+    if (b.dataset.tab === name) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  if (name === 'pay') loadHome().catch((e) => toast(e.message));
+  if (name === 'book') loadEntries().catch((e) => toast(e.message));
+  if (name === 'bill') loadBill().catch((e) => toast(e.message));
+}
+document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => openTab(b.dataset.tab)));
+
+// ---------- pay ----------
+let needChoice = null;   // null until the person overrides the guess
+let scannedUri = null;   // original QR link, kept so the UPI app gets every field
+let checkTimer;
+let checkCount = 0;
+let noteTyped = false; // an auto-filled note is replaced, a typed one is kept
+let guess = null;      // latest answer from the server
+
+const formData = () => ({
+  amount: $('#amount').value,
+  payee: $('#payee').value,
+  upiId: $('#upi').value,
+  note: noteTyped ? $('#note').value : '',
+  category: $('#category').value,
+  ...(needChoice === null ? {} : { needed: needChoice }),
+});
+
+async function runCheck() {
+  const mine = ++checkCount;
+  const data = formData();
+  guess = null;
+  if (!(Number(data.amount) > 0) || !data.payee.trim()) {
+    if (!noteTyped) $('#note').value = '';
+    return ($('#slip').hidden = true);
+  }
+  try {
+    const result = await api('/check', 'POST', data);
+    if (mine !== checkCount) return;
+    guess = result;
+    if (!noteTyped) $('#note').value = result.note;
+    const words = { go: 'Go ahead', think: 'Think twice', skip: 'Skip it' };
+    const stamp = $('#stamp');
+    if (stamp.textContent !== (words[result.verdict] || 'Your call') || $('#slip').hidden) {
+      stamp.className = 'stamp ' + (result.verdict || 'think');
+      stamp.textContent = words[result.verdict] || 'Your call';
+      void stamp.offsetWidth; // restart the stamp animation
+      stamp.classList.add('thump');
+    }
+    $('#sorted').textContent = !result.category ? 'I can\'t tell what this is.'
+      : result.needed === null ? result.category
+      : `${result.category}, ${result.needed ? 'needed' : 'not needed'}`;
+    $('#reasons').replaceChildren(...result.reasons.map((r) => el('li', { textContent: r })));
+    document.querySelectorAll('[data-need]').forEach((b) =>
+      b.setAttribute('aria-pressed', String(result.needed !== null && (b.dataset.need === 'true') === result.needed)));
+    $('#slip').hidden = false;
+    $('#pay-error').textContent = '';
+  } catch (err) {
+    $('#pay-error').textContent = err.message;
+  }
+}
+
+function scheduleCheck() {
+  clearTimeout(checkTimer);
+  checkTimer = setTimeout(runCheck, 350);
+}
+
+$('#pay-form').addEventListener('input', (e) => {
+  if (e.target.id !== 'amount') needChoice = null;
+  if (e.target.id === 'note') noteTyped = e.target.value.trim() !== '';
+  if (e.target.id === 'upi' || e.target.id === 'payee') scannedUri = null;
+  scheduleCheck();
+});
+
+document.querySelectorAll('[data-need]').forEach((b) =>
+  b.addEventListener('click', () => { needChoice = b.dataset.need === 'true'; runCheck(); }));
+
+async function record() {
+  if (!$('#pay-form').reportValidity()) return;
+  const button = $('#pay-form .btn.outline');
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    clearTimeout(checkTimer);
+    await runCheck();
+    if (guess && (!guess.category || guess.needed === null)) {
+      $('#slip').scrollIntoView({ block: 'center' });
+      throw new Error(guess.category ? 'Tap "I need it" or "I just want it".' : 'Pick a type, then say if you need it.');
+    }
+    await api('/payments', 'POST', {
+      ...formData(),
+      note: $('#note').value,
+      ...(guess && { category: guess.category, needed: guess.needed }),
+    });
+    toast(`Saved ${rupees(Number($('#amount').value) * 100)} to ${$('#payee').value}`);
+    $('#pay-form').reset();
+    $('#slip').hidden = true;
+    loadHome().catch(() => {});
+    needChoice = scannedUri = guess = null;
+    noteTyped = false;
+    checkCount++;
+  } catch (err) {
+    $('#pay-error').textContent = err.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+$('#pay-form').addEventListener('submit', (e) => { e.preventDefault(); record(); });
+
+// Opens GPay, PhonePe, Paytm and so on (phones only). This app never touches your money.
+$('#upi-pay').addEventListener('click', () => {
+  if (!$('#pay-form').reportValidity()) return;
+  const upiId = $('#upi').value.trim();
+  if (!upiId.includes('@')) {
+    $('#pay-error').textContent = 'Add a UPI ID like name@bank, or scan the QR code.';
+    return;
+  }
+  const params = new URLSearchParams(scannedUri ? scannedUri.split('?')[1] : { pa: upiId, pn: $('#payee').value });
+  if (Number(params.get('am')) !== Number($('#amount').value)) params.set('am', Number($('#amount').value).toFixed(2));
+  params.set('cu', 'INR');
+  location.href = 'upi://pay?' + params.toString().replace(/\+/g, '%20');
+  toast('After paying, come back and tap Save as paid.');
+});
+
+// ---------- QR scanner ----------
+let stream = null;
+let frame = 0;
+
+function parseUpi(raw) {
+  if (!/^upi:\/\/pay\?/i.test(raw)) return null;
+  const p = new URLSearchParams(raw.slice(raw.indexOf('?') + 1));
+  const pa = p.get('pa');
+  if (!pa) return null;
+  return { upiId: pa, name: p.get('pn') || pa.split('@')[0], amount: p.get('am'), note: p.get('tn') };
+}
+
+function readQr(source, width, height) {
+  if (!window.jsQR) return null;
+  const scale = Math.min(1, 1000 / Math.max(width, height));
+  const canvas = el('canvas', { width: width * scale, height: height * scale });
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  return window.jsQR(image.data, image.width, image.height)?.data;
+}
+
+function useQr(raw) {
+  const upi = parseUpi(raw);
+  if (!upi) {
+    $('#scan-status').textContent = 'That QR code is not a UPI payment code.';
+    return false;
+  }
+  closeScanner();
+  $('#payee').value = upi.name.slice(0, 80);
+  $('#upi').value = upi.upiId;
+  $('#amount').value = Number(upi.amount) > 0 ? upi.amount : '';
+  $('#note').value = upi.note || '';
+  noteTyped = Boolean(upi.note);
+  $('#category').value = '';
+  scannedUri = raw;
+  needChoice = null;
+  const phone = /^(\d{10})@/.exec(upi.upiId);
+  toast(phone ? `Found ${upi.name}, number ${phone[1]}` : `Found ${upi.name}`);
+  if (!$('#amount').value) $('#amount').focus();
+  runCheck();
+  return true;
+}
+
+async function openScanner() {
+  $('#scan-status').textContent = 'Point the camera at a UPI QR code.';
+  $('#scanner').showModal();
+  if (!window.jsQR) return ($('#scan-status').textContent = 'The scanner did not load. Check your internet and reload.');
+  try {
+    const camera = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    if (!$('#scanner').open || stream) return camera.getTracks().forEach((t) => t.stop());
+    stream = camera;
+    const video = $('#video');
+    video.srcObject = stream;
+    await video.play();
+    let last = 0;
+    const tick = (time) => {
+      if (!stream) return;
+      if (time - last > 150 && video.videoWidth) {
+        last = time;
+        const raw = readQr(video, video.videoWidth, video.videoHeight);
+        if (raw && useQr(raw)) return;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+  } catch {
+    $('#scan-status').textContent = 'No camera access. Allow the camera (needs https or localhost), or choose a photo.';
+  }
+}
+
+function stopCamera() {
+  cancelAnimationFrame(frame);
+  stream?.getTracks().forEach((t) => t.stop());
+  stream = null;
+}
+function closeScanner() {
+  stopCamera();
+  $('#scanner').close();
+}
+
+$('#scan-open').addEventListener('click', openScanner);
+$('#scan-close').addEventListener('click', closeScanner);
+$('#scanner').addEventListener('close', stopCamera);
+$('#qr-file').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const image = await createImageBitmap(file);
+    const raw = readQr(image, image.width, image.height);
+    if (raw) useQr(raw);
+    else $('#scan-status').textContent = 'No QR code found in that photo. Try a closer, sharper one.';
+  } catch {
+    $('#scan-status').textContent = 'That file could not be opened as a picture.';
+  }
+});
+
+// ---------- entries ----------
+let month = thisMonth();
+document.querySelectorAll('.month').forEach((input) => {
+  input.value = month;
+  input.addEventListener('change', () => {
+    month = input.value || thisMonth();
+    document.querySelectorAll('.month').forEach((i) => (i.value = month));
+    openTab($('#tab-book').hidden ? 'bill' : 'book');
+  });
+});
+
+async function loadEntries() {
+  const rows = await api('/payments?month=' + month);
+  if (!rows.length) {
+    $('#ledger').replaceChildren(el('li', {}, el('span', { textContent: 'No payments this month yet. Add one on the Pay screen.' })));
+    return;
+  }
+  $('#ledger').replaceChildren(...rows.map((r) => {
+    const when = new Date(r.paid_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+    const toggle = el('button', {
+      className: r.needed ? 'need' : 'want',
+      textContent: r.needed ? 'Needed' : 'Not needed',
+      title: 'Change between needed and not needed',
+      onclick: () => api('/payments/' + r.id, 'PATCH', { needed: !r.needed }).then(loadEntries).catch((e) => toast(e.message)),
+    });
+    const remove = el('button', {
+      textContent: 'Delete',
+      onclick: () => confirm(`Delete ${rupees(r.amount_paise)} to ${r.payee}?`) &&
+        api('/payments/' + r.id, 'DELETE').then(loadEntries).catch((e) => toast(e.message)),
+    });
+    return el('li', {},
+      el('strong', { textContent: r.payee }),
+      el('span', { className: 'sum', textContent: rupees(r.amount_paise) }),
+      el('small', { textContent: [when, r.category, r.note === r.category ? '' : r.note].filter(Boolean).join(', ') }),
+      el('span', { className: 'actions' }, toggle, remove),
+    );
+  }));
+}
+
+// ---------- monthly bill and graphs ----------
+function bars(values, labels, titles) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = (tag, attrs, text) => {
+    const node = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    if (text) node.textContent = text;
+    return node;
+  };
+  const W = 320, H = 110, step = W / values.length, max = Math.max(...values, 1);
+  const chart = svg('svg', { viewBox: `0 0 ${W} ${H + 18}`, class: 'chart', role: 'img', 'aria-label': titles.filter((_, i) => values[i]).join(', ') || 'No spending yet' });
+  values.forEach((v, i) => {
+    const h = v ? Math.max((v / max) * H, 3) : 1;
+    const bar = svg('rect', { x: i * step + 1, y: H - h, width: step - 2, height: h });
+    bar.append(svg('title', {}, titles[i]));
+    chart.append(bar);
+    if (labels[i]) chart.append(svg('text', { x: i * step + step / 2, y: H + 14 }, labels[i]));
+  });
+  return chart;
+}
+
+const row = (left, right) => el('div', { className: 'row' }, el('span', { textContent: left }), el('span', { textContent: right }));
+const meter = (percent) => {
+  const fill = el('i');
+  fill.style.width = Math.min(percent, 100) + '%';
+  return el('div', { className: 'meter' }, fill);
+};
+const monthName = (key, style = 'long') =>
+  new Date(key + '-15').toLocaleString('en-IN', { month: style, ...(style === 'long' && { year: 'numeric' }) });
+
+// The orange summary card, used on the Pay and Report screens.
+function summaryCard(s) {
+  const parts = [
+    el('small', { textContent: `Spent in ${monthName(s.month)}` }),
+    el('div', { className: 'total', textContent: rupees(s.total) }),
+    el('small', { textContent: `${s.count} ${s.count === 1 ? 'payment' : 'payments'}` }),
+  ];
+  if (s.budget) {
+    const left = s.budget - s.total;
+    parts.push(el('span', {
+      className: 'pill ' + (left >= 0 ? 'good' : 'over'),
+      textContent: left >= 0 ? `${rupees(left)} left of ${rupees(s.budget)}` : `${rupees(-left)} over budget`,
+    }));
+  }
+  return parts;
+}
+
+async function loadHome() {
+  const s = await api('/summary?month=' + thisMonth());
+  $('#home').replaceChildren(...summaryCard(s));
+}
+
+const card = (title, ...children) => el('div', { className: 'card' }, el('h3', { textContent: title }), ...children);
+
+async function loadBill() {
+  const s = await api('/summary?month=' + month);
+  const parts = [el('div', { className: 'hero' }, ...summaryCard(s))];
+
+  if (s.total) {
+    const needShare = Math.round((s.needed / s.total) * 100);
+    const need = el('i'), want = el('i');
+    need.style.flexGrow = s.needed;
+    want.style.flexGrow = s.wants;
+    need.hidden = !s.needed;
+    want.hidden = !s.wants;
+    const needRow = row(`Needed (${needShare}%)`, rupees(s.needed));
+    const wantRow = row(`Not needed (${100 - needShare}%)`, rupees(s.wants));
+    needRow.firstChild.className = 'key';
+    wantRow.firstChild.className = 'key want';
+    parts.push(
+      card('Did you need it?', el('div', { className: 'split' }, need, want), needRow, wantRow),
+      card('Where your money went', ...s.categories.flatMap(([name, sum]) => [row(name, rupees(sum)), meter((sum / s.total) * 100)])),
+      card('Each day', bars(s.daily, s.daily.map((_, i) => ((i + 1) % 5 === 0 ? String(i + 1) : '')), s.daily.map((v, i) => `Day ${i + 1}: ${rupees(v)}`))),
+    );
+  }
+
+  parts.push(card('Last 6 months',
+    bars(s.trend.map((t) => t.total), s.trend.map((t) => monthName(t.month, 'short')), s.trend.map((t) => `${monthName(t.month)}: ${rupees(t.total)}`))));
+  $('#receipt').replaceChildren(...parts);
+}
+
+$('#budget-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('/budget', 'PUT', { budget: $('#budget').value || 0 });
+    toast('Budget saved');
+    await loadBill();
+  } catch (err) {
+    toast(err.message);
+  }
+});
+
+// ---------- backup, restore and CSV ----------
+function download(name, content, type) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  el('a', { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+function attempt(action) {
+  try { action(); } catch { toast('Saved data could not be read.'); }
+}
+$('#backup').addEventListener('click', () => attempt(() => {
+  download(`baat-pisa-ki-backup-${thisMonth()}.json`, store.backup(), 'application/json');
+  toast('Backup downloaded. Keep a copy in Drive or email.');
+}));
+$('#csv').addEventListener('click', () => attempt(() => download('baat-pisa-ki.csv', store.csv(), 'text/csv;charset=utf-8')));
+$('#restore').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const added = store.restore(await file.text());
+    toast(`Restored ${added} ${added === 1 ? 'payment' : 'payments'}`);
+    await loadBill();
+  } catch {
+    toast('That file is not a Baat Pisa Ki backup.');
+  }
+});
+
+// ---------- start ----------
+async function start() {
+  const categories = await api('/categories');
+  $('#category').replaceChildren(
+    new Option('Choose for me', ''),
+    ...Object.keys(categories).map((c) => new Option(c, c)),
+  );
+  const s = await api('/summary');
+  $('#budget').value = s.budget ? s.budget / 100 : '';
+  openTab('pay');
+}
+start().catch(() => toast('Saved data could not be read. Do not clear your browser; restore from a backup.'));
+
+navigator.storage?.persist?.().catch(() => {}); // ask the browser not to clear the records
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
