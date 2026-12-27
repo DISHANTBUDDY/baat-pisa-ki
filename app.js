@@ -193,7 +193,7 @@ function saveQr() {
   const name = encodeURIComponent($('#payee').value.trim() || upiId.split('@')[0]);
   const when = new Date().toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
   const picture = qrPicture(`upi://pay?pa=${upiId}&pn=${name}&am=${amount.toFixed(2)}&cu=INR`,
-    `${rupees(amount * 100)} to ${$('#payee').value.trim() || upiId}`, `Saved ${when}`);
+    `${rupees(amount * 100)}  |  ${when}`, `to ${$('#payee').value.trim() || upiId}`);
   setPending();
   $('#payqr-img').src = picture;
   $('#payqr-text').textContent = `${rupees(amount * 100)} to ${upiId}`;
