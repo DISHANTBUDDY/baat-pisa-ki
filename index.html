@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300..800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=6">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -51,7 +51,7 @@
               <input id="upi" maxlength="100" placeholder="name@bank (optional)">
             </label>
             <label class="field">Note
-              <input id="note" maxlength="140" placeholder="Filled in for you">
+              <input id="note" maxlength="140" placeholder="What was it for? e.g. lunch, auto" required>
             </label>
             <label class="field">Type
               <select id="category"><option value="">Choose for me</option></select>
@@ -129,9 +129,8 @@
     <p>Open your UPI app</p>
     <div class="apps">
       <a class="btn ghost" href="https://www.amazon.in/amazonpay/home" target="_blank" rel="noopener">Amazon Pay</a>
-      <a class="btn ghost" href="super://" data-android="intent://#Intent;scheme=super;package=money.super.payments;end">super.money</a>
-      <a class="btn ghost" href="in.fampay.app://" data-android="intent://#Intent;scheme=in.fampay.app;package=com.fampay.in;end">FamApp (FamPay)</a>
-      <a class="btn ghost" href="upi://pay">Other app</a>
+      <a class="btn ghost" href="super://" data-android="intent://pay#Intent;scheme=upi;package=money.super.payments;end">super.money</a>
+      <a class="btn ghost" href="in.fampay.app://" data-android="intent://pay#Intent;scheme=upi;package=com.fampay.in;end">FamApp (FamPay)</a>
     </div>
     <p class="hint">If nothing opens, open the app yourself.</p>
     <button type="button" class="btn outline" id="payqr-close">Close</button>
@@ -155,10 +154,10 @@
 
   <div id="toast" role="status"></div>
 
-  <script src="jsqr.js?v=5"></script>
-  <script src="qrcode.js?v=5"></script>
-  <script src="rules.js?v=5"></script>
-  <script src="store.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="jsqr.js?v=6"></script>
+  <script src="qrcode.js?v=6"></script>
+  <script src="rules.js?v=6"></script>
+  <script src="store.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

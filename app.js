@@ -36,14 +36,13 @@ document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click
 let needChoice = null;   // null until the person overrides the guess
 let checkTimer;
 let checkCount = 0;
-let noteTyped = false; // an auto-filled note is replaced, a typed one is kept
 let guess = null;      // latest answer from the server
 
 const formData = () => ({
   amount: $('#amount').value,
   payee: $('#payee').value,
   upiId: $('#upi').value,
-  note: noteTyped ? $('#note').value : '',
+  note: $('#note').value,
   category: $('#category').value,
   ...(needChoice === null ? {} : { needed: needChoice }),
 });
@@ -53,14 +52,12 @@ async function runCheck() {
   const data = formData();
   guess = null;
   if (!(Number(data.amount) > 0) || !data.payee.trim()) {
-    if (!noteTyped) $('#note').value = '';
     return ($('#slip').hidden = true);
   }
   try {
     const result = await api('/check', 'POST', data);
     if (mine !== checkCount) return;
     guess = result;
-    if (!noteTyped) $('#note').value = result.note;
     const words = { go: 'Go ahead', think: 'Think twice', skip: 'Skip it' };
     const stamp = $('#stamp');
     if (stamp.textContent !== (words[result.verdict] || 'Your call') || $('#slip').hidden) {
@@ -91,7 +88,6 @@ function scheduleCheck() {
 
 $('#pay-form').addEventListener('input', (e) => {
   if (e.target.id !== 'amount') needChoice = null;
-  if (e.target.id === 'note') noteTyped = e.target.value.trim() !== '';
   scheduleCheck();
 });
 
@@ -113,7 +109,6 @@ async function record() {
     clearPending();
     await api('/payments', 'POST', {
       ...formData(),
-      note: $('#note').value,
       ...(guess && { category: guess.category, needed: guess.needed }),
     });
     toast(`Saved ${rupees(Number($('#amount').value) * 100)} to ${$('#payee').value}`);
@@ -121,7 +116,6 @@ async function record() {
     $('#slip').hidden = true;
     loadHome().catch(() => {});
     needChoice = guess = null;
-    noteTyped = false;
     checkCount++;
   } catch (err) {
     $('#pay-error').textContent = err.message;
@@ -138,6 +132,11 @@ $('#copy-upi').addEventListener('click', async () => {
   const upiId = $('#upi').value.trim();
   if (!upiId) {
     $('#pay-error').textContent = 'Scan a QR code or type the UPI ID first.';
+    return;
+  }
+  if (!$('#note').value.trim()) {
+    $('#pay-error').textContent = 'Write a note first: what is it for?';
+    $('#note').focus();
     return;
   }
   $('#pay-error').textContent = '';
@@ -185,6 +184,7 @@ function saveQr() {
   const amount = Number($('#amount').value);
   const problem = !/^[\w.-]+@[\w.-]+$/.test(upiId) ? 'Scan a QR code or type a UPI ID like name@bank.'
     : !(amount >= 1) ? 'Enter an amount of at least ₹1.'
+    : !$('#note').value.trim() ? 'Write a note first: what is it for?'
     : amount > GALLERY_LIMIT ? 'A saved QR works up to ₹2,000. Scan the shop\'s QR with your camera instead.'
     : '';
   $('#pay-error').textContent = problem;
@@ -228,7 +228,6 @@ function setPending() {
   const data = {
     ...formData(),
     payee: $('#payee').value.trim() || $('#upi').value.split('@')[0],
-    note: $('#note').value,
     ...(guess?.category && { category: guess.category }),
     ...(typeof guess?.needed === 'boolean' && { needed: guess.needed }),
   };
@@ -260,7 +259,6 @@ $('#paid-yes').addEventListener('click', async () => {
     $('#pay-form').reset();
     $('#slip').hidden = true;
     needChoice = guess = null;
-    noteTyped = false;
     checkCount++;
     openTab('pay');
     toast('Saved');
@@ -270,7 +268,6 @@ $('#paid-yes').addEventListener('click', async () => {
     for (const [id, key] of [['amount', 'amount'], ['payee', 'payee'], ['upi', 'upiId'], ['note', 'note'], ['category', 'category']]) {
       $('#' + id).value = p.data[key] || '';
     }
-    noteTyped = Boolean(p.data.note);
     clearPending();
     await runCheck();
     toast(err.message + ' Then tap Save as paid.');
@@ -354,8 +351,7 @@ function useQr(raw) {
   $('#payee').value = upi.name.slice(0, 80);
   $('#upi').value = upi.upiId;
   $('#amount').value = Number(upi.amount) > 0 ? upi.amount : '';
-  $('#note').value = upi.note || '';
-  noteTyped = Boolean(upi.note);
+  $('#note').value = '';
   $('#category').value = '';
   needChoice = null;
   const phone = /^(\d{10})@/.exec(upi.upiId);

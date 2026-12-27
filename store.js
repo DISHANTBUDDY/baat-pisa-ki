@@ -46,7 +46,8 @@ const store = (() => {
     const last = data.payments
       .filter((r) => r.payee.toLowerCase() === payee.toLowerCase() || (upiId && r.upi_id === upiId))
       .sort((a, b) => b.paid_at - a.paid_at || b.id - a.id)[0];
-    const category = picked || (guessed && !note && last?.category) || guessed;
+    // Your earlier choice for this payee holds unless the note points to a type.
+    const category = picked || (guessed && !guessCategory('', '', note) && last?.category) || guessed;
 
     // Need, in order: your tap, your note, your past choice, your answers, the usual rule.
     let needed = null;
@@ -139,6 +140,7 @@ const store = (() => {
     }
     if (route === 'POST /payments') {
       const p = readPayment(data, body);
+      if (!p.note) throw new Error('Write a note first: what is it for?');
       if (!p.category) throw new Error('Pick a type first.');
       if (p.needed === null) throw new Error('Say if you need it or just want it.');
       data.payments.push({
