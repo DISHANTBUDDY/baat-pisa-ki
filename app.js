@@ -34,7 +34,6 @@ document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click
 
 // ---------- pay ----------
 let needChoice = null;   // null until the person overrides the guess
-let scannedUri = null;   // original QR link, kept so the UPI app gets every field
 let checkTimer;
 let checkCount = 0;
 let noteTyped = false; // an auto-filled note is replaced, a typed one is kept
@@ -91,7 +90,6 @@ function scheduleCheck() {
 $('#pay-form').addEventListener('input', (e) => {
   if (e.target.id !== 'amount') needChoice = null;
   if (e.target.id === 'note') noteTyped = e.target.value.trim() !== '';
-  if (e.target.id === 'upi' || e.target.id === 'payee') scannedUri = null;
   scheduleCheck();
 });
 
@@ -119,7 +117,7 @@ async function record() {
     $('#pay-form').reset();
     $('#slip').hidden = true;
     loadHome().catch(() => {});
-    needChoice = scannedUri = guess = null;
+    needChoice = guess = null;
     noteTyped = false;
     checkCount++;
   } catch (err) {
@@ -131,19 +129,22 @@ async function record() {
 
 $('#pay-form').addEventListener('submit', (e) => { e.preventDefault(); record(); });
 
-// Opens GPay, PhonePe, Paytm and so on (phones only). This app never touches your money.
-$('#upi-pay').addEventListener('click', () => {
-  if (!$('#pay-form').reportValidity()) return;
+// UPI apps often reject payments started from a website, so the person pays
+// inside their own UPI app and this button only copies the ID for them.
+$('#copy-upi').addEventListener('click', async () => {
   const upiId = $('#upi').value.trim();
-  if (!upiId.includes('@')) {
-    $('#pay-error').textContent = 'Add a UPI ID like name@bank, or scan the QR code.';
+  if (!upiId) {
+    $('#pay-error').textContent = 'Scan a QR code or type the UPI ID first.';
     return;
   }
-  const params = new URLSearchParams(scannedUri ? scannedUri.split('?')[1] : { pa: upiId, pn: $('#payee').value });
-  if (Number(params.get('am')) !== Number($('#amount').value)) params.set('am', Number($('#amount').value).toFixed(2));
-  params.set('cu', 'INR');
-  location.href = 'upi://pay?' + params.toString().replace(/\+/g, '%20');
-  toast('After paying, come back and tap Save as paid.');
+  $('#pay-error').textContent = '';
+  try {
+    await navigator.clipboard.writeText(upiId);
+    toast('Copied. Pay in your UPI app, then tap Save as paid.');
+  } catch {
+    $('#upi').select();
+    toast('Could not copy. Press and hold the UPI ID to copy it.');
+  }
 });
 
 // ---------- QR scanner ----------
@@ -181,7 +182,6 @@ function useQr(raw) {
   $('#note').value = upi.note || '';
   noteTyped = Boolean(upi.note);
   $('#category').value = '';
-  scannedUri = raw;
   needChoice = null;
   const phone = /^(\d{10})@/.exec(upi.upiId);
   toast(phone ? `Found ${upi.name}, number ${phone[1]}` : `Found ${upi.name}`);
