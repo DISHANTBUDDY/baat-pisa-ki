@@ -152,4 +152,9 @@ dialog::backdrop { background: rgb(0 0 0 / .85); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 #payqr-img { width: 100%; border-radius: 16px; margin-bottom: .75rem; }
+.apps { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .5rem; }
+.ask { font-size: 1.25rem; font-weight: 700; margin-bottom: .5rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .75rem; }
+.chips button { background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: .4rem .8rem; font-size: .9rem; }
+#quiz .field { text-align: left; margin-top: .8rem; }
 .hint { color: var(--muted-on-card); font-size: .9rem; }

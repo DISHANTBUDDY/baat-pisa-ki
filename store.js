@@ -2,7 +2,7 @@
 const store = (() => {
   const KEY = 'baat-pisa-ki';
   const IST = 5.5 * 3600000;
-  const { CATEGORIES, guessCategory, advise } = Rules;
+  const { CATEGORIES, guessCategory, advise, needFromNote } = Rules;
   const text = (v, max) => String(v ?? '').trim().slice(0, max);
   const total = (rows) => rows.reduce((sum, r) => sum + r.amount_paise, 0);
 
@@ -42,35 +42,57 @@ const store = (() => {
     const note = text(body.note, 140);
     const picked = Object.hasOwn(CATEGORIES, body.category) ? body.category : null;
     const guessed = guessCategory(payee, upiId, note);
-    const last = guessed && data.payments
+    // The most recent time this person paid the same name or UPI ID.
+    const last = data.payments
       .filter((r) => r.payee.toLowerCase() === payee.toLowerCase() || (upiId && r.upi_id === upiId))
       .sort((a, b) => b.paid_at - a.paid_at || b.id - a.id)[0];
-    const category = picked || (!note && last?.category) || guessed;
-    const needed = typeof body.needed === 'boolean' ? body.needed
-      : !guessed ? null
-      : last && last.category === category && CATEGORIES[category]?.needed !== null ? Boolean(last.needed)
-      : CATEGORIES[category]?.needed ?? null;
-    return { amount, payee, upiId, note, category, needed };
+    const category = picked || (guessed && !note && last?.category) || guessed;
+
+    // Need, in order: your tap, your note, your past choice, your answers, the usual rule.
+    let needed = null;
+    let why = '';
+    if (typeof body.needed === 'boolean') {
+      needed = body.needed;
+      why = 'You chose this.';
+    } else if (category) {
+      const fromNote = needFromNote(note);
+      const answer = data.prefs?.[category];
+      if (fromNote !== null) {
+        needed = fromNote;
+        why = `Your note suggests you ${fromNote ? 'need' : 'only want'} it.`;
+      } else if (answer === 'ask' || !guessed) {
+        needed = null; // asked every time
+      } else if (last && last.category === category && CATEGORIES[category]?.needed !== null) {
+        needed = Boolean(last.needed);
+        why = 'Same as last time you paid them.';
+      } else if (answer) {
+        needed = answer === 'need';
+        why = `You told me ${category.toLowerCase()} is ${needed ? 'needed' : 'not needed'}.`;
+      } else {
+        needed = CATEGORIES[category]?.needed ?? null;
+      }
+    }
+    const before = last ? `Last time: ${last.category}, ${last.needed ? 'needed' : 'not needed'}.` : '';
+    return { amount, payee, upiId, note, category, needed, why, before };
   }
 
   function check(data, body) {
     const p = readPayment(data, body);
     const answer = { category: p.category, needed: p.needed, note: CATEGORIES[p.category]?.note || '' };
     if (!p.category || p.needed === null) {
-      return { ...answer, verdict: null, reasons: [!p.category ? 'Pick a type and say if you need it.' : 'Say if you need it.'] };
+      return { ...answer, verdict: null, reasons: [!p.category ? 'What was this for? Pick one below.' : 'Could you skip this? Say if you need it.', p.before].filter(Boolean) };
     }
     const month = monthRange();
     const rows = rowsIn(data, month);
-    return {
-      ...answer,
-      ...advise({
-        ...p,
-        budget: data.budget,
-        spent: total(rows),
-        daysLeft: month.days - new Date(Date.now() + IST).getUTCDate() + 1,
-        sameCategoryCount: rows.filter((r) => r.category === p.category).length,
-      }),
-    };
+    const advice = advise({
+      ...p,
+      budget: data.budget,
+      spent: total(rows),
+      daysLeft: month.days - new Date(Date.now() + IST).getUTCDate() + 1,
+      sameCategoryCount: rows.filter((r) => r.category === p.category).length,
+    });
+    if (p.why) advice.reasons.unshift(p.why);
+    return { ...answer, ...advice };
   }
 
   function summary(data, monthKey) {
@@ -101,6 +123,11 @@ const store = (() => {
     const route = `${method} ${url.pathname}`;
     const data = load();
     if (route === 'GET /categories') return CATEGORIES;
+    if (route === 'GET /prefs') return data.prefs || null;
+    if (route === 'PUT /prefs') {
+      save({ ...data, prefs: cleanPrefs(body) });
+      return {};
+    }
     if (route === 'POST /check') return check(data, body);
     if (route === 'GET /summary') return summary(data, url.searchParams.get('month'));
     if (route === 'GET /payments') return rowsIn(data, monthRange(url.searchParams.get('month')));
@@ -134,6 +161,9 @@ const store = (() => {
     throw new Error('Something went wrong. Try again.');
   }
 
+  const cleanPrefs = (prefs) => Object.fromEntries(Object.entries(prefs || {})
+    .filter(([k, v]) => Object.hasOwn(CATEGORIES, k) && ['need', 'want', 'ask'].includes(v)));
+
   // Adds the payments in a backup file without removing or doubling any.
   function restore(json) {
     const backup = JSON.parse(json);
@@ -155,6 +185,7 @@ const store = (() => {
       added++;
     }
     if (!data.budget && Number.isInteger(backup.budget) && backup.budget > 0) data.budget = backup.budget;
+    if (!data.prefs && backup.prefs) data.prefs = cleanPrefs(backup.prefs);
     save(data);
     return added;
   }

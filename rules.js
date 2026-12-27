@@ -2,18 +2,18 @@
 const Rules = (() => {
 const CATEGORIES = {
   // Needed: you would struggle without it
-  'Food & dining':    { needed: true,  note: 'Food', words: ['canteen', 'mess', 'tiffin', 'darshini', 'dhaba', 'dabha', 'idli', 'dosa', 'meals', 'thali', 'food'] },
+  'Food & dining':    { needed: true,  note: 'Food', words: ['canteen', 'mess', 'tiffin', 'darshini', 'dhaba', 'dabha', 'idli', 'dosa', 'meals', 'thali', 'food', 'lunch', 'breakfast', 'dinner', 'meal'] },
   'Groceries':        { needed: true,  note: 'Groceries', words: ['kirana', 'grocery', 'groceries', 'mart', 'supermarket', 'provision', 'vegetable', 'sabzi', 'fruit', 'milk', 'dairy', 'ration', 'bigbasket', 'blinkit', 'zepto', 'instamart', 'dmart', 'general store'] },
   'Travel':           { needed: true,  note: 'Travel', words: ['uber', 'ola', 'rapido', 'auto', 'cab', 'taxi', 'metro', 'bmtc', 'ksrtc', 'bus', 'irctc', 'train', 'railway', 'petrol', 'diesel', 'fuel', 'parking', 'toll', 'fastag', 'redbus'] },
   'Bills & recharge': { needed: true,  note: 'Bill or recharge', words: ['electricity', 'bescom', 'water', 'gas', 'recharge', 'airtel', 'jio', 'bsnl', 'vodafone', 'broadband', 'wifi', 'dth', 'bill', 'insurance'] },
   'Rent & hostel':    { needed: true,  note: 'Rent', words: ['rent', 'hostel', 'landlord', 'pg fee', 'maintenance', 'deposit'] },
-  'Health':           { needed: true,  note: 'Medical', words: ['pharmacy', 'pharma', 'medical', 'medicine', 'chemist', 'clinic', 'hospital', 'doctor', 'apollo', 'medplus', 'diagnostic', 'dental', 'netmeds'] },
-  'Education':        { needed: true,  note: 'Education', words: ['college', 'school', 'university', 'tuition', 'coaching', 'course', 'exam', 'stationery', 'xerox', 'print', 'library', 'udemy', 'coursera'] },
+  'Health':           { needed: true,  note: 'Medical', words: ['pharmacy', 'pharma', 'medical', 'medicine', 'chemist', 'clinic', 'hospital', 'doctor', 'apollo', 'medplus', 'diagnostic', 'dental', 'netmeds', 'tablet', 'checkup'] },
+  'Education':        { needed: true,  note: 'Education', words: ['college', 'school', 'university', 'tuition', 'coaching', 'course', 'exam', 'stationery', 'xerox', 'print', 'library', 'udemy', 'coursera', 'fees', 'fee', 'assignment'] },
   'Books':            { needed: true,  note: 'Books', words: ['book', 'textbook', 'book house', 'book store', 'bookstore', 'book depot'] },
 
   // Not needed: nice to have
-  'Treats':           { needed: false, note: 'Treat', words: ['swiggy', 'zomato', 'pizza', 'burger', 'sweets', 'snack', 'bakery', 'juice', 'icecream', 'ice cream', 'dominos', 'kfc', 'mcdonald', 'starbucks', 'momos', 'chaat'] },
-  'Shopping':         { needed: false, note: 'Shopping', words: ['amazon', 'flipkart', 'myntra', 'ajio', 'meesho', 'nykaa', 'fashion', 'clothing', 'footwear', 'electronics', 'mall', 'boutique', 'salon', 'gift'] },
+  'Treats':           { needed: false, note: 'Treat', words: ['swiggy', 'zomato', 'pizza', 'burger', 'sweets', 'snack', 'bakery', 'juice', 'icecream', 'treat', 'dessert', 'craving', 'ice cream', 'dominos', 'kfc', 'mcdonald', 'starbucks', 'momos', 'chaat'] },
+  'Shopping':         { needed: false, note: 'Shopping', words: ['amazon', 'flipkart', 'myntra', 'ajio', 'meesho', 'nykaa', 'fashion', 'clothing', 'footwear', 'clothes', 'shoes', 'dress', 'shirt', 'shopping', 'electronics', 'mall', 'boutique', 'salon', 'gift'] },
   'Entertainment':    { needed: false, note: 'Entertainment', words: ['movie', 'cinema', 'pvr', 'inox', 'bookmyshow', 'book my show', 'netflix', 'spotify', 'hotstar', 'prime video', 'game', 'gaming', 'steam', 'party', 'club', 'novel', 'comic'] },
 
   // Could be either, so ask every time
@@ -105,5 +105,16 @@ function advise({ amount, needed, budget, spent, daysLeft, sameCategoryCount, ca
   return { verdict, reasons };
 }
 
-return { CATEGORIES, guessCategory, advise };
+const NEED_WORDS = ['medicine', 'medical', 'emergency', 'urgent', 'fees', 'fee', 'exam', 'rent', 'bill', 'recharge', 'repair', 'ration', 'textbook', 'assignment', 'breakfast', 'lunch', 'dinner', 'meal', 'class', 'office', 'college'];
+const WANT_WORDS = ['party', 'treat', 'craving', 'bored', 'fun', 'movie', 'game', 'dessert', 'outing', 'hangout', 'gift', 'snack', 'celebration'];
+
+// What the note says about need: true, false, or null when it says nothing or both.
+function needFromNote(note) {
+  const t = note.toLowerCase();
+  const need = NEED_WORDS.some((w) => hasExact(t, w));
+  const want = WANT_WORDS.some((w) => hasExact(t, w));
+  return need === want ? null : need;
+}
+
+return { CATEGORIES, guessCategory, advise, needFromNote };
 })();

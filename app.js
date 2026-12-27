@@ -75,6 +75,8 @@ async function runCheck() {
     $('#reasons').replaceChildren(...result.reasons.map((r) => el('li', { textContent: r })));
     document.querySelectorAll('[data-need]').forEach((b) =>
       b.setAttribute('aria-pressed', String(result.needed !== null && (b.dataset.need === 'true') === result.needed)));
+    // Unknown type: offer it as one-tap choices.
+    $('#chips').hidden = Boolean(result.category);
     $('#slip').hidden = false;
     $('#pay-error').textContent = '';
   } catch (err) {
@@ -108,6 +110,7 @@ async function record() {
       $('#slip').scrollIntoView({ block: 'center' });
       throw new Error(guess.category ? 'Tap "I need it" or "I just want it".' : 'Pick a type, then say if you need it.');
     }
+    clearPending();
     await api('/payments', 'POST', {
       ...formData(),
       note: $('#note').value,
@@ -140,6 +143,7 @@ $('#copy-upi').addEventListener('click', async () => {
   $('#pay-error').textContent = '';
   try {
     await navigator.clipboard.writeText(upiId);
+    if (Number($('#amount').value) > 0 && $('#payee').value.trim()) setPending();
     toast('Copied. Pay in your UPI app, then tap Save as paid.');
   } catch {
     $('#upi').select();
@@ -151,13 +155,14 @@ $('#copy-upi').addEventListener('click', async () => {
 const GALLERY_LIMIT = 2000;
 
 // Draws a payment QR as a picture, with a white border so scanners can read it.
-function qrPicture(text) {
+function qrPicture(text, title, when) {
   const qr = qrcode(0, 'M');
   qr.addData(text);
   qr.make();
   const cells = qr.getModuleCount();
   const size = 12;
-  const canvas = el('canvas', { width: (cells + 8) * size, height: (cells + 8) * size });
+  const side = (cells + 8) * size;
+  const canvas = el('canvas', { width: side, height: side + 90 });
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -167,6 +172,11 @@ function qrPicture(text) {
       if (qr.isDark(y, x)) ctx.fillRect((x + 4) * size, (y + 4) * size, size, size);
     }
   }
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 26px sans-serif';
+  ctx.fillText(title, side / 2, side + 24, side - 30);
+  ctx.font = '22px sans-serif';
+  ctx.fillText(when, side / 2, side + 60, side - 30);
   return canvas.toDataURL('image/png');
 }
 
@@ -181,7 +191,10 @@ function saveQr() {
   if (problem) return toast(problem);
   // encodeURIComponent keeps spaces as %20, which UPI apps expect.
   const name = encodeURIComponent($('#payee').value.trim() || upiId.split('@')[0]);
-  const picture = qrPicture(`upi://pay?pa=${upiId}&pn=${name}&am=${amount.toFixed(2)}&cu=INR`);
+  const when = new Date().toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const picture = qrPicture(`upi://pay?pa=${upiId}&pn=${name}&am=${amount.toFixed(2)}&cu=INR`,
+    `${rupees(amount * 100)} to ${$('#payee').value.trim() || upiId}`, `Saved ${when}`);
+  setPending();
   $('#payqr-img').src = picture;
   $('#payqr-text').textContent = `${rupees(amount * 100)} to ${upiId}`;
   el('a', { href: picture, download: `pay-${Date.now()}.png` }).click();
@@ -195,6 +208,115 @@ $('#make-qr').addEventListener('click', () => {
   }
 });
 $('#payqr-close').addEventListener('click', () => $('#payqr').close());
+
+// ---------- "Did you pay?" after coming back from the UPI app ----------
+const PENDING = 'baat-pisa-ki-pending';
+let leftApp = false;
+
+function getPending() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PENDING));
+    return p && Date.now() - p.time < 86400000 && Number(p.data.amount) > 0 ? p : null;
+  } catch { return null; }
+}
+function setPending() {
+  // Remember the whole form, so it survives the phone reloading the page.
+  const data = {
+    ...formData(),
+    payee: $('#payee').value.trim() || $('#upi').value.split('@')[0],
+    note: $('#note').value,
+    ...(guess?.category && { category: guess.category }),
+    ...(typeof guess?.needed === 'boolean' && { needed: guess.needed }),
+  };
+  try { localStorage.setItem(PENDING, JSON.stringify({ time: Date.now(), data })); } catch { /* prompt is optional */ }
+}
+function clearPending() {
+  try { localStorage.removeItem(PENDING); } catch { /* nothing to clear */ }
+}
+function askPaid() {
+  const p = getPending();
+  if (!p || $('#paid').open || $('#quiz').open) return;
+  if ($('#payqr').open) $('#payqr').close();
+  $('#paid-text').textContent = `Did you pay ${rupees(Number(p.data.amount) * 100)} to ${p.data.payee}?`;
+  $('#paid').showModal();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) leftApp = Boolean(getPending());
+  else if (leftApp) { leftApp = false; askPaid(); }
+});
+
+$('#paid-no').addEventListener('click', () => { clearPending(); $('#paid').close(); });
+$('#paid-yes').addEventListener('click', async () => {
+  const p = getPending();
+  $('#paid').close();
+  if (!p) return;
+  try {
+    await api('/payments', 'POST', p.data);
+    clearPending();
+    $('#pay-form').reset();
+    $('#slip').hidden = true;
+    needChoice = guess = null;
+    noteTyped = false;
+    checkCount++;
+    openTab('pay');
+    toast('Saved');
+  } catch (err) {
+    // Something is still unanswered: put the details back and ask for it.
+    openTab('pay');
+    for (const [id, key] of [['amount', 'amount'], ['payee', 'payee'], ['upi', 'upiId'], ['note', 'note'], ['category', 'category']]) {
+      $('#' + id).value = p.data[key] || '';
+    }
+    noteTyped = Boolean(p.data.note);
+    clearPending();
+    await runCheck();
+    toast(err.message + ' Then tap Save as paid.');
+  }
+});
+
+// Type shortcuts shown when the name and note do not say what it was.
+$('#chips').addEventListener('click', (e) => {
+  if (!e.target.dataset.type) return;
+  $('#category').value = e.target.dataset.type;
+  needChoice = null;
+  runCheck();
+});
+
+// ---------- your own answers ----------
+const QUESTIONS = {
+  'Food & dining': 'Canteen, mess and daily meals',
+  'Treats': 'Swiggy, pizza, sweets and snacks',
+  'Eating out': 'Cafes and restaurants',
+  'Travel': 'Auto, cab and bus',
+  'Books': 'Books',
+  'Entertainment': 'Movies, games and Netflix',
+  'Shopping': 'Shopping and clothes',
+  'Sent to a person': 'Money sent to friends',
+};
+async function openQuiz() {
+  const prefs = (await api('/prefs')) || {};
+  const categories = await api('/categories');
+  $('#quiz-list').replaceChildren(...Object.entries(QUESTIONS).map(([type, label]) => {
+    const select = el('select', { name: type },
+      new Option('Needed', 'need'), new Option('Not needed', 'want'), new Option('Ask me each time', 'ask'));
+    const usual = categories[type].needed;
+    select.value = prefs[type] || (usual === null ? 'ask' : usual ? 'need' : 'want');
+    return el('label', { className: 'field' }, label, select);
+  }));
+  $('#quiz').showModal();
+}
+$('#quiz-open').addEventListener('click', () => openQuiz().catch((e) => toast(e.message)));
+$('#quiz-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('/prefs', 'PUT', Object.fromEntries(new FormData(e.target)));
+    $('#quiz').close();
+    toast('Your answers are saved');
+    scheduleCheck();
+    askPaid();
+  } catch (err) {
+    toast(err.message);
+  }
+});
 
 // ---------- QR scanner ----------
 let stream = null;
@@ -461,7 +583,15 @@ async function start() {
   );
   const s = await api('/summary');
   $('#budget').value = s.budget ? s.budget / 100 : '';
+  $('#chips').replaceChildren(...Object.keys(categories).filter((c) => c !== 'Other')
+    .concat('Other').map((c) => {
+      const chip = el('button', { type: 'button', textContent: c });
+      chip.dataset.type = c;
+      return chip;
+    }));
   openTab('pay');
+  if (await api('/prefs')) askPaid();
+  else await openQuiz();
 }
 start().catch(() => toast('Saved data could not be read. Do not clear your browser; restore from a backup.'));
 

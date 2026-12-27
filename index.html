@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300..800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -62,6 +62,7 @@
             <div class="stamp" id="stamp"></div>
             <p class="sorted" id="sorted"></p>
             <ul id="reasons"></ul>
+            <div class="chips" id="chips" hidden></div>
             <div class="choice" role="group" aria-label="Do you need this?">
               <button type="button" data-need="true">I need it</button>
               <button type="button" data-need="false">I just want it</button>
@@ -97,6 +98,10 @@
           <button class="btn ghost">Save budget</button>
         </form>
         <div class="card">
+          <h3>Your spending choices</h3>
+          <button type="button" class="btn ghost" id="quiz-open">Change my answers</button>
+        </div>
+        <div class="card">
           <h3>Keep your records safe</h3>
           <p class="hint">Payments are saved only on this phone. Back up once a month.</p>
           <button type="button" class="btn primary" id="backup">Back up</button>
@@ -120,17 +125,40 @@
   <dialog id="payqr" aria-label="Payment QR">
     <img id="payqr-img" alt="Payment QR code">
     <p id="payqr-text"></p>
-    <p class="hint">Saved to your downloads. In Amazon, open Amazon Pay, tap Scan, and pick this picture from your gallery.</p>
-    <a class="btn primary" href="https://www.amazon.in/amazonpay/home" target="_blank" rel="noopener">Open Amazon</a>
+    <p class="hint">Saved to your downloads. In your UPI app, tap Scan and pick this picture from your gallery.</p>
+    <p>Open your UPI app</p>
+    <div class="apps">
+      <a class="btn ghost" href="tez://">Google Pay</a>
+      <a class="btn ghost" href="phonepe://">PhonePe</a>
+      <a class="btn ghost" href="paytmmp://">Paytm</a>
+      <a class="btn ghost" href="https://www.amazon.in/amazonpay/home" target="_blank" rel="noopener">Amazon Pay</a>
+    </div>
+    <p class="hint">If nothing opens, open the app yourself.</p>
     <button type="button" class="btn outline" id="payqr-close">Close</button>
+  </dialog>
+
+  <dialog id="paid" aria-label="Confirm payment">
+    <p class="ask" id="paid-text"></p>
+    <p class="hint">Check your UPI app for the success screen.</p>
+    <button type="button" class="btn primary" id="paid-yes">Yes, save it</button>
+    <button type="button" class="btn outline" id="paid-no">No, I did not pay</button>
+  </dialog>
+
+  <dialog id="quiz" aria-label="Your spending choices">
+    <form id="quiz-form">
+      <p class="ask">How do you see these?</p>
+      <p class="hint">Your answers decide what counts as needed. You can change them later.</p>
+      <div id="quiz-list"></div>
+      <button class="btn primary">Save my answers</button>
+    </form>
   </dialog>
 
   <div id="toast" role="status"></div>
 
-  <script src="jsqr.js?v=3"></script>
-  <script src="qrcode.js?v=3"></script>
-  <script src="rules.js?v=3"></script>
-  <script src="store.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="jsqr.js?v=4"></script>
+  <script src="qrcode.js?v=4"></script>
+  <script src="rules.js?v=4"></script>
+  <script src="store.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
