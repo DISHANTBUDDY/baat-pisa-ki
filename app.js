@@ -147,6 +147,48 @@ $('#copy-upi').addEventListener('click', async () => {
   }
 });
 
+// A QR picked from the gallery can pay a person at most this much.
+const GALLERY_LIMIT = 2000;
+
+// Draws a payment QR as a picture, with a white border so scanners can read it.
+function qrPicture(text) {
+  const qr = qrcode(0, 'M');
+  qr.addData(text);
+  qr.make();
+  const cells = qr.getModuleCount();
+  const size = 12;
+  const canvas = el('canvas', { width: (cells + 8) * size, height: (cells + 8) * size });
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#000';
+  for (let y = 0; y < cells; y++) {
+    for (let x = 0; x < cells; x++) {
+      if (qr.isDark(y, x)) ctx.fillRect((x + 4) * size, (y + 4) * size, size, size);
+    }
+  }
+  return canvas.toDataURL('image/png');
+}
+
+$('#make-qr').addEventListener('click', () => {
+  const upiId = $('#upi').value.trim();
+  const amount = Number($('#amount').value);
+  const problem = !/^[\w.-]+@[\w.-]+$/.test(upiId) ? 'Scan a QR code or type a UPI ID like name@bank.'
+    : !(amount >= 1) ? 'Enter an amount of at least ₹1.'
+    : amount > GALLERY_LIMIT ? 'A saved QR works up to ₹2,000. Scan the shop\'s QR with your camera instead.'
+    : '';
+  $('#pay-error').textContent = problem;
+  if (problem) return;
+  // encodeURIComponent keeps spaces as %20, which UPI apps expect.
+  const name = encodeURIComponent($('#payee').value.trim() || upiId.split('@')[0]);
+  const picture = qrPicture(`upi://pay?pa=${upiId}&pn=${name}&am=${amount.toFixed(2)}&cu=INR`);
+  $('#payqr-img').src = picture;
+  $('#payqr-text').textContent = `${rupees(amount * 100)} to ${upiId}`;
+  el('a', { href: picture, download: `pay-${Date.now()}.png` }).click();
+  $('#payqr').showModal();
+});
+$('#payqr-close').addEventListener('click', () => $('#payqr').close());
+
 // ---------- QR scanner ----------
 let stream = null;
 let frame = 0;

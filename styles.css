@@ -151,4 +151,5 @@ dialog::backdrop { background: rgb(0 0 0 / .85); }
 #toast:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
+#payqr-img { width: 100%; border-radius: 16px; margin-bottom: .75rem; }
 .hint { color: var(--muted-on-card); font-size: .9rem; }

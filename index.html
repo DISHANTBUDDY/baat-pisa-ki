@@ -70,6 +70,7 @@
 
           <p class="error" id="pay-error" role="alert"></p>
           <button type="button" class="btn primary" id="copy-upi">Copy UPI ID</button>
+          <button type="button" class="btn ghost" id="make-qr">Save QR to pay</button>
           <button class="btn outline">Save as paid</button>
         </form>
       </section>
@@ -116,9 +117,18 @@
     <button type="button" class="btn outline" id="scan-close">Close</button>
   </dialog>
 
+  <dialog id="payqr" aria-label="Payment QR">
+    <img id="payqr-img" alt="Payment QR code">
+    <p id="payqr-text"></p>
+    <p class="hint">Saved to your downloads. In Amazon, open Amazon Pay, tap Scan, and pick this picture from your gallery.</p>
+    <a class="btn primary" href="https://www.amazon.in/amazonpay/home" target="_blank" rel="noopener">Open Amazon</a>
+    <button type="button" class="btn outline" id="payqr-close">Close</button>
+  </dialog>
+
   <div id="toast" role="status"></div>
 
   <script src="jsqr.js"></script>
+  <script src="qrcode.js"></script>
   <script src="rules.js"></script>
   <script src="store.js"></script>
   <script src="app.js"></script>
