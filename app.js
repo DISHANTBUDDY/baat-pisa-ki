@@ -170,7 +170,7 @@ function qrPicture(text) {
   return canvas.toDataURL('image/png');
 }
 
-$('#make-qr').addEventListener('click', () => {
+function saveQr() {
   const upiId = $('#upi').value.trim();
   const amount = Number($('#amount').value);
   const problem = !/^[\w.-]+@[\w.-]+$/.test(upiId) ? 'Scan a QR code or type a UPI ID like name@bank.'
@@ -178,7 +178,7 @@ $('#make-qr').addEventListener('click', () => {
     : amount > GALLERY_LIMIT ? 'A saved QR works up to ₹2,000. Scan the shop\'s QR with your camera instead.'
     : '';
   $('#pay-error').textContent = problem;
-  if (problem) return;
+  if (problem) return toast(problem);
   // encodeURIComponent keeps spaces as %20, which UPI apps expect.
   const name = encodeURIComponent($('#payee').value.trim() || upiId.split('@')[0]);
   const picture = qrPicture(`upi://pay?pa=${upiId}&pn=${name}&am=${amount.toFixed(2)}&cu=INR`);
@@ -186,6 +186,13 @@ $('#make-qr').addEventListener('click', () => {
   $('#payqr-text').textContent = `${rupees(amount * 100)} to ${upiId}`;
   el('a', { href: picture, download: `pay-${Date.now()}.png` }).click();
   $('#payqr').showModal();
+}
+$('#make-qr').addEventListener('click', () => {
+  try {
+    saveQr();
+  } catch (err) {
+    toast('Could not make the QR: ' + err.message);
+  }
 });
 $('#payqr-close').addEventListener('click', () => $('#payqr').close());
 
