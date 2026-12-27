@@ -1,5 +1,5 @@
 // Lets the app open without internet. New versions are fetched whenever you are online.
-const CACHE = 'baat-pisa-ki-v6';
+const CACHE = 'baat-pisa-ki-v7';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'store.js', 'rules.js', 'jsqr.js', 'qrcode.js', 'manifest.webmanifest', 'icon-192.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));

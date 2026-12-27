@@ -207,10 +207,6 @@ $('#make-qr').addEventListener('click', () => {
     toast('Could not make the QR: ' + err.message);
   }
 });
-// Android needs a different kind of link to open a particular app.
-if (/android/i.test(navigator.userAgent)) {
-  document.querySelectorAll('[data-android]').forEach((link) => (link.href = link.dataset.android));
-}
 $('#payqr-close').addEventListener('click', () => $('#payqr').close());
 
 // ---------- "Did you pay?" after coming back from the UPI app ----------
