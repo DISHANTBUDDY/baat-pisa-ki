@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300..800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=8">
+  <link rel="stylesheet" href="styles.css?v=9">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -110,6 +110,7 @@
           </label>
         </div>
       </section>
+      <p class="version">Version 9</p>
     </main>
   </div>
 
@@ -152,12 +153,22 @@
     </form>
   </dialog>
 
+  <dialog id="details" aria-label="Type and need">
+    <p class="ask" id="details-title"></p>
+    <div class="chips" id="details-types"></div>
+    <div class="choice" id="details-need" role="group" aria-label="Do you need this?">
+      <button type="button" data-answer="true">I need it</button>
+      <button type="button" data-answer="false">I just want it</button>
+    </div>
+    <button type="button" class="btn outline" id="details-cancel">Cancel</button>
+  </dialog>
+
   <div id="toast" role="status"></div>
 
-  <script src="jsqr.js?v=8"></script>
-  <script src="qrcode.js?v=8"></script>
-  <script src="rules.js?v=8"></script>
-  <script src="store.js?v=8"></script>
-  <script src="app.js?v=8"></script>
+  <script src="jsqr.js?v=9"></script>
+  <script src="qrcode.js?v=9"></script>
+  <script src="rules.js?v=9"></script>
+  <script src="store.js?v=9"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

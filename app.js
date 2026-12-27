@@ -128,7 +128,7 @@ $('#pay-form').addEventListener('submit', (e) => { e.preventDefault(); record();
 
 // UPI apps often reject payments started from a website, so the person pays
 // inside their own UPI app and this button only copies the ID for them.
-$('#copy-upi').addEventListener('click', async () => {
+async function copyUpi() {
   const upiId = $('#upi').value.trim();
   if (!upiId) {
     $('#pay-error').textContent = 'Scan a QR code or type the UPI ID first.';
@@ -140,15 +140,17 @@ $('#copy-upi').addEventListener('click', async () => {
     return;
   }
   $('#pay-error').textContent = '';
+  if (Number($('#amount').value) > 0 && !(await detailsReady(copyUpi))) return;
   try {
     await navigator.clipboard.writeText(upiId);
-    if (Number($('#amount').value) > 0 && $('#payee').value.trim()) setPending();
+    if (Number($('#amount').value) > 0) setPending();
     toast('Copied. Pay in your UPI app, then tap Save as paid.');
   } catch {
     $('#upi').select();
     toast('Could not copy. Press and hold the UPI ID to copy it.');
   }
-});
+}
+$('#copy-upi').addEventListener('click', copyUpi);
 
 // A QR picked from the gallery can pay a person at most this much.
 const GALLERY_LIMIT = 2000;
@@ -179,7 +181,7 @@ function qrPicture(text, title, when) {
   return canvas.toDataURL('image/png');
 }
 
-function saveQr() {
+async function saveQr() {
   const upiId = $('#upi').value.trim();
   const amount = Number($('#amount').value);
   const problem = !/^[\w.-]+@[\w.-]+$/.test(upiId) ? 'Scan a QR code or type a UPI ID like name@bank.'
@@ -189,6 +191,7 @@ function saveQr() {
     : '';
   $('#pay-error').textContent = problem;
   if (problem) return toast(problem);
+  if (!(await detailsReady(saveQr))) return;
   // encodeURIComponent keeps spaces as %20, which UPI apps expect.
   const name = encodeURIComponent($('#payee').value.trim() || upiId.split('@')[0]);
   const when = new Date().toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -200,9 +203,9 @@ function saveQr() {
   el('a', { href: picture, download: `pay-${Date.now()}.png` }).click();
   $('#payqr').showModal();
 }
-$('#make-qr').addEventListener('click', () => {
+$('#make-qr').addEventListener('click', async () => {
   try {
-    saveQr();
+    await saveQr();
   } catch (err) {
     toast('Could not make the QR: ' + err.message);
   }
@@ -314,6 +317,46 @@ $('#quiz-form').addEventListener('submit', async (e) => {
     toast(err.message);
   }
 });
+
+// ---------- ask type and need before making a QR or copying ----------
+let afterDetails = null;
+
+// True when type and need are known. Otherwise asks, then carries on by itself.
+async function detailsReady(next) {
+  if (!$('#payee').value.trim()) $('#payee').value = $('#upi').value.trim().split('@')[0];
+  clearTimeout(checkTimer);
+  await runCheck();
+  if (!guess) return false;
+  if (guess.category && guess.needed !== null) return true;
+  afterDetails = next;
+  showQuestion();
+  return false;
+}
+function showQuestion() {
+  const needType = !guess.category;
+  $('#details-title').textContent = needType ? 'What is this for?' : `${guess.category}: do you need it?`;
+  $('#details-types').hidden = !needType;
+  $('#details-need').hidden = needType;
+  if (!$('#details').open) $('#details').showModal();
+}
+async function answered() {
+  await runCheck();
+  if (!guess) return $('#details').close();
+  if (!guess.category || guess.needed === null) return showQuestion();
+  $('#details').close();
+  await afterDetails?.();
+}
+$('#details-types').addEventListener('click', (e) => {
+  if (!e.target.dataset.type) return;
+  $('#category').value = e.target.dataset.type;
+  needChoice = null;
+  answered().catch((err) => toast(err.message));
+});
+document.querySelectorAll('[data-answer]').forEach((b) => b.addEventListener('click', () => {
+  needChoice = b.dataset.answer === 'true';
+  answered().catch((err) => toast(err.message));
+}));
+$('#details-cancel').addEventListener('click', () => $('#details').close());
 
 // ---------- QR scanner ----------
 let stream = null;
@@ -585,6 +628,7 @@ async function start() {
       chip.dataset.type = c;
       return chip;
     }));
+  $('#details-types').replaceChildren(...[...$('#chips').children].map((c) => c.cloneNode(true)));
   openTab('pay');
   if (await api('/prefs')) askPaid();
   else await openQuiz();
