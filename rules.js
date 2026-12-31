@@ -2,7 +2,7 @@
 const Rules = (() => {
 const CATEGORIES = {
   // Needed: you would struggle without it
-  'Food & dining':    { needed: true,  note: 'Food', words: ['canteen', 'mess', 'tiffin', 'darshini', 'dhaba', 'dabha', 'idli', 'dosa', 'meals', 'thali', 'food', 'lunch', 'breakfast', 'dinner', 'meal'] },
+  'Food & dining':    { needed: true,  note: 'Food', words: ['canteen', 'mess', 'tiffin', 'darshini', 'dhaba', 'dabha', 'idli', 'dosa', 'dosai', 'vada', 'poha', 'upma', 'pongal', 'uttapam', 'parotta', 'poori', 'puri', 'bhature', 'chole', 'rajma', 'sambar', 'roti', 'chapati', 'rice', 'dal', 'paneer', 'curry', 'khichdi', 'maggi', 'noodles', 'vada pav', 'pav bhaji', 'sandwich', 'curd', 'meals', 'thali', 'food', 'lunch', 'breakfast', 'dinner', 'meal'] },
   'Groceries':        { needed: true,  note: 'Groceries', words: ['kirana', 'grocery', 'groceries', 'mart', 'supermarket', 'provision', 'vegetable', 'sabzi', 'fruit', 'milk', 'dairy', 'ration', 'bigbasket', 'blinkit', 'zepto', 'instamart', 'dmart', 'general store'] },
   'Travel':           { needed: true,  note: 'Travel', words: ['uber', 'ola', 'rapido', 'auto', 'cab', 'taxi', 'metro', 'bmtc', 'ksrtc', 'bus', 'irctc', 'train', 'railway', 'petrol', 'diesel', 'fuel', 'parking', 'toll', 'fastag', 'redbus'] },
   'Bills & recharge': { needed: true,  note: 'Bill or recharge', words: ['electricity', 'bescom', 'water', 'gas', 'recharge', 'airtel', 'jio', 'bsnl', 'vodafone', 'broadband', 'wifi', 'dth', 'bill', 'insurance'] },
@@ -12,7 +12,7 @@ const CATEGORIES = {
   'Books':            { needed: true,  note: 'Books', words: ['book', 'textbook', 'book house', 'book store', 'bookstore', 'book depot'] },
 
   // Not needed: nice to have
-  'Treats':           { needed: false, note: 'Treat', words: ['swiggy', 'zomato', 'pizza', 'burger', 'sweets', 'snack', 'bakery', 'juice', 'icecream', 'treat', 'dessert', 'craving', 'ice cream', 'dominos', 'kfc', 'mcdonald', 'starbucks', 'momos', 'chaat'] },
+  'Treats':           { needed: false, note: 'Treat', words: ['swiggy', 'zomato', 'pizza', 'burger', 'sweets', 'snack', 'bakery', 'juice', 'icecream', 'treat', 'dessert', 'craving', 'ice cream', 'dominos', 'kfc', 'mcdonald', 'starbucks', 'momos', 'chaat', 'samosa', 'pakora', 'bhaji', 'bajji', 'jalebi', 'ladoo', 'mithai', 'pani puri', 'golgappa', 'chips', 'coke', 'pepsi', 'cold drink', 'kulfi', 'lassi', 'milkshake'] },
   'Shopping':         { needed: false, note: 'Shopping', words: ['amazon', 'flipkart', 'myntra', 'ajio', 'meesho', 'nykaa', 'fashion', 'clothing', 'footwear', 'clothes', 'shoes', 'dress', 'shirt', 'shopping', 'electronics', 'mall', 'boutique', 'salon', 'gift'] },
   'Entertainment':    { needed: false, note: 'Entertainment', words: ['movie', 'cinema', 'pvr', 'inox', 'bookmyshow', 'book my show', 'netflix', 'spotify', 'hotstar', 'prime video', 'game', 'gaming', 'steam', 'party', 'club', 'novel', 'comic'] },
 

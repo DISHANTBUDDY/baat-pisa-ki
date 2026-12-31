@@ -131,6 +131,28 @@ select option { background: var(--surface); font-size: var(--t0); }
 .ledger .actions .want { background: var(--text); border-color: var(--text); color: var(--bg); }
 .ledger li > span:only-child { grid-column: 1 / -1; color: var(--muted); font-size: var(--t2); }
 
+.filters { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+.filters input, .filters select { display: block; width: 100%; min-width: 0; min-height: 48px; padding: var(--s1) 0; font-size: var(--t1); font-weight: 600; background: transparent; border: 0; border-bottom: 2px solid var(--line); border-radius: 0; }
+.filters > input { grid-column: 1 / -1; }
+.filters label { font-size: var(--t-1); font-weight: 600; color: var(--muted); }
+.filters label input, .filters label select { color: var(--text); }
+#f-clear { grid-column: 1 / -1; min-height: 44px; border-radius: 99px; border: 2px solid var(--line); background: none; font-weight: 700; }
+.f-total { font-size: var(--t1); font-weight: 700; margin: var(--s4) 0; }
+.ledger li.day { display: flex; justify-content: space-between; align-items: end; gap: var(--s4); border-top: 0; border-bottom: 4px solid var(--accent); padding: var(--s5) 0 var(--s2); }
+.ledger li.day h3 { margin: 0; }
+.ledger li.day span { font-size: var(--t1); font-weight: 700; }
+.ledger li.day + li.item { border-top: 0; }
+.ledger li.off strong, .ledger li.off .sum { text-decoration: line-through; color: var(--muted); }
+.ledger .why, .ledger .copy { grid-column: 1 / -1; }
+.ledger .copy { color: var(--accent); font-weight: 700; }
+.ledger li.item small { grid-column: 1 / -1; }
+.ledger li.item .actions { grid-column: 1 / -1; justify-content: start; }
+#guessed { font-size: var(--t0); margin-top: var(--s2); }
+#guessed:empty { display: none; }
+#edit .field { text-align: left; margin-top: var(--s3); }
+#edit .field input, #edit .field select { font-size: var(--t1); min-height: 46px; }
+.note { margin-top: var(--s3); font-weight: 600; }
+
 /* ---------- report: big colour blocks ---------- */
 .row { display: flex; justify-content: space-between; gap: var(--s4); font-size: var(--t1); font-weight: 600; font-variant-numeric: tabular-nums; }
 .meter { height: 16px; border-radius: 99px; background: rgb(127 127 127 / .2); margin: var(--s1) 0 var(--s4); overflow: hidden; }
@@ -149,9 +171,12 @@ select option { background: var(--surface); font-size: var(--t0); }
 #receipt > * { border-radius: 28px; padding: var(--s5); margin-bottom: var(--s3); background: var(--surface); }
 #receipt > .hero { background: var(--accent); color: var(--bg); }
 #receipt > .hero .pill { margin-top: var(--s2); }
-#receipt > :nth-child(2):not(:last-child) { background: var(--text); color: var(--bg); }
-#receipt > :nth-child(4) { background: var(--accent); color: var(--bg); }
-#receipt > :nth-child(4) .chart rect { fill: var(--bg); }
+#receipt > :nth-child(3):not(:last-child) .split i:first-child { background: var(--text); }
+#receipt > :nth-child(3) .key:not(.want)::before { background: var(--text); }
+#receipt > :nth-child(2) { background: var(--text); color: var(--bg); }
+#receipt > :nth-child(2) .meter i { background: var(--accent); }
+#receipt > :nth-child(5) { background: var(--accent); color: var(--bg); }
+#receipt > :nth-child(5) .chart rect { fill: var(--bg); }
 
 /* ---------- dialogs: bottom sheets on phones ---------- */
 dialog { width: 100%; max-width: 440px; max-height: 92dvh; margin: auto auto 0; padding: var(--s5) var(--s5) calc(var(--s5) + env(safe-area-inset-bottom)); background: var(--surface); color: var(--text); border: 0; border-top: 6px solid var(--accent); border-radius: 32px 32px 0 0; text-align: center; }

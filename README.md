@@ -15,7 +15,9 @@ UPI makes paying very easy, so small payments are easy to forget. By the end of 
 - Works out the type (food, travel, books and more) and whether you need it, and asks you if it is not sure
 - Says **Go ahead**, **Think twice** or **Skip it**
 - Makes a QR picture with the amount, which you can pay from your UPI app's gallery option (up to ₹2,000)
-- Shows your history, monthly total and graphs
+- Learns your words: pick a type for a new word once and it remembers
+- Shows your history date by date, with search, filters, edit and delete
+- Shows your monthly total, daily average, month-end estimate and graphs
 
 It is free. Your payments are saved only on your phone, so use **Report → Back up** once a month.
 

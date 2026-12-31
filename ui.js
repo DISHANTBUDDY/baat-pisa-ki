@@ -199,7 +199,7 @@
 
   // ---------- moving strip of this month's payments ----------
   async function ticker() {
-    const rows = await api('/payments?month=' + thisMonth());
+    const rows = (await api('/payments?month=' + thisMonth())).filter((r) => (r.status || 'paid') === 'paid');
     const words = rows.length
       ? rows.slice(0, 8).map((r) => `${r.payee} ${rupees(r.amount_paise)}`)
       : ['Scan', 'Write a note', 'Pay', 'Know where it went'];

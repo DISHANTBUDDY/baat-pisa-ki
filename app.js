@@ -94,6 +94,25 @@ $('#pay-form').addEventListener('input', (e) => {
 document.querySelectorAll('[data-need]').forEach((b) =>
   b.addEventListener('click', () => { needChoice = b.dataset.need === 'true'; runCheck(); }));
 
+// Saves a payment, checking first if it looks like the same one twice.
+async function addPayment(data) {
+  try {
+    await api('/payments', 'POST', data);
+  } catch (err) {
+    if (!err.duplicate) throw err;
+    if (!confirm(err.message + ' Save it again?')) return false;
+    await api('/payments', 'POST', { ...data, again: true });
+  }
+  return true;
+}
+function resetForm() {
+  $('#pay-form').reset();
+  $('#slip').hidden = true;
+  $('#guessed').textContent = '';
+  needChoice = guess = null;
+  checkCount++;
+}
+
 async function record() {
   if (!$('#pay-form').reportValidity()) return;
   const button = $('#pay-form .btn.outline');
@@ -107,16 +126,14 @@ async function record() {
       throw new Error(guess.category ? 'Tap "I need it" or "I just want it".' : 'Pick a type, then say if you need it.');
     }
     clearPending();
-    await api('/payments', 'POST', {
+    const saved = await addPayment({
       ...formData(),
-      ...(guess && { category: guess.category, needed: guess.needed }),
+      ...(guess && { category: guess.category, needed: guess.needed, why: guess.why }),
     });
+    if (!saved) return;
     toast(`Saved ${rupees(Number($('#amount').value) * 100)} to ${$('#payee').value}`);
-    $('#pay-form').reset();
-    $('#slip').hidden = true;
+    resetForm();
     loadHome().catch(() => {});
-    needChoice = guess = null;
-    checkCount++;
   } catch (err) {
     $('#pay-error').textContent = err.message;
   } finally {
@@ -126,31 +143,15 @@ async function record() {
 
 $('#pay-form').addEventListener('submit', (e) => { e.preventDefault(); record(); });
 
-// UPI apps often reject payments started from a website, so the person pays
-// inside their own UPI app and this button only copies the ID for them.
-async function copyUpi() {
-  const upiId = $('#upi').value.trim();
-  if (!upiId) {
-    $('#pay-error').textContent = 'Scan a QR code or type the UPI ID first.';
-    return;
-  }
-  if (!$('#note').value.trim()) {
-    $('#pay-error').textContent = 'Write a note first: what is it for?';
-    $('#note').focus();
-    return;
-  }
-  $('#pay-error').textContent = '';
-  if (Number($('#amount').value) > 0 && !(await detailsReady(copyUpi))) return;
-  try {
-    await navigator.clipboard.writeText(upiId);
-    if (Number($('#amount').value) > 0) setPending();
-    toast('Copied. Pay in your UPI app, then tap Save as paid.');
-  } catch {
-    $('#upi').select();
-    toast('Could not copy. Press and hold the UPI ID to copy it.');
-  }
+// Shows the guessed type right under the note, as you type.
+async function showGuess() {
+  const note = $('#note').value.trim();
+  const picked = $('#category').value;
+  const { category } = picked || !note ? { category: picked } : await api('/guess', 'POST', formData());
+  $('#guessed').textContent = !note ? '' : category ? `Type: ${category}` : 'New word to me. Pick a type and I will remember it.';
 }
-$('#copy-upi').addEventListener('click', copyUpi);
+$('#note').addEventListener('input', showGuess);
+$('#category').addEventListener('change', showGuess);
 
 // A QR picked from the gallery can pay a person at most this much.
 const GALLERY_LIMIT = 2000;
@@ -228,7 +229,7 @@ function setPending() {
     ...formData(),
     payee: $('#payee').value.trim() || $('#upi').value.split('@')[0],
     ...(guess?.category && { category: guess.category }),
-    ...(typeof guess?.needed === 'boolean' && { needed: guess.needed }),
+    ...(typeof guess?.needed === 'boolean' && { needed: guess.needed, why: guess.why }),
   };
   try { localStorage.setItem(PENDING, JSON.stringify({ time: Date.now(), data })); } catch { /* prompt is optional */ }
 }
@@ -247,20 +248,28 @@ document.addEventListener('visibilitychange', () => {
   else if (leftApp) { leftApp = false; askPaid(); }
 });
 
-$('#paid-no').addEventListener('click', () => { clearPending(); $('#paid').close(); });
+// A payment that did not go through is kept in History, but not counted.
+async function notPaid(status) {
+  const p = getPending();
+  clearPending();
+  $('#paid').close();
+  try {
+    if (p) await api('/payments', 'POST', { ...p.data, status });
+    toast(status === 'failed' ? 'Noted as failed. It is not counted.' : 'Noted as cancelled. It is not counted.');
+  } catch { /* details were incomplete, so there is nothing to keep */ }
+}
+$('#paid-failed').addEventListener('click', () => notPaid('failed'));
+$('#paid-no').addEventListener('click', () => notPaid('cancelled'));
 $('#paid-yes').addEventListener('click', async () => {
   const p = getPending();
   $('#paid').close();
   if (!p) return;
   try {
-    await api('/payments', 'POST', p.data);
+    const saved = await addPayment(p.data);
     clearPending();
-    $('#pay-form').reset();
-    $('#slip').hidden = true;
-    needChoice = guess = null;
-    checkCount++;
+    resetForm();
     openTab('pay');
-    toast('Saved');
+    if (saved) toast('Saved');
   } catch (err) {
     // Something is still unanswered: put the details back and ask for it.
     openTab('pay');
@@ -278,16 +287,22 @@ $('#chips').addEventListener('click', (e) => {
   if (!e.target.dataset.type) return;
   $('#category').value = e.target.dataset.type;
   needChoice = null;
+  showGuess();
   runCheck();
 });
 
 // ---------- your own answers ----------
 const QUESTIONS = {
   'Food & dining': 'Canteen, mess and daily meals',
-  'Treats': 'Swiggy, pizza, sweets and snacks',
-  'Eating out': 'Cafes and restaurants',
+  'Groceries': 'Groceries',
   'Travel': 'Auto, cab and bus',
+  'Bills & recharge': 'Bills and recharge',
+  'Rent & hostel': 'Rent and hostel',
+  'Health': 'Medicines and doctor',
+  'Education': 'College and courses',
   'Books': 'Books',
+  'Eating out': 'Cafes and restaurants',
+  'Treats': 'Swiggy, pizza, sweets and snacks',
   'Entertainment': 'Movies, games and Netflix',
   'Shopping': 'Shopping and clothes',
   'Sent to a person': 'Money sent to friends',
@@ -366,7 +381,7 @@ function parseUpi(raw) {
   if (!/^upi:\/\/pay\?/i.test(raw)) return null;
   const p = new URLSearchParams(raw.slice(raw.indexOf('?') + 1));
   const pa = p.get('pa');
-  if (!pa) return null;
+  if (!pa || !/^[\w.-]+@[\w.-]+$/.test(pa)) return null;
   return { upiId: pa, name: p.get('pn') || pa.split('@')[0], amount: p.get('am'), note: p.get('tn') };
 }
 
@@ -387,6 +402,7 @@ function useQr(raw) {
     return false;
   }
   closeScanner();
+  $('#guessed').textContent = '';
   $('#payee').value = upi.name.slice(0, 80);
   $('#upi').value = upi.upiId;
   $('#amount').value = Number(upi.amount) > 0 ? upi.amount : '';
@@ -460,38 +476,126 @@ document.querySelectorAll('.month').forEach((input) => {
   input.value = month;
   input.addEventListener('change', () => {
     month = input.value || thisMonth();
+    $('#f-day').value = '';
     document.querySelectorAll('.month').forEach((i) => (i.value = month));
     openTab($('#tab-book').hidden ? 'bill' : 'book');
   });
 });
 
+const IST_MS = 5.5 * 3600000;
+const dayKey = (time) => new Date(time + IST_MS).toISOString().slice(0, 10);
+function dayName(key) {
+  if (key === dayKey(Date.now())) return 'Today';
+  if (key === dayKey(Date.now() - 86400000)) return 'Yesterday';
+  return new Date(key + 'T12:00:00+05:30').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
+}
+const spent = (rows) => rows.reduce((sum, r) => sum + ((r.status || 'paid') === 'paid' ? r.amount_paise : 0), 0);
+
 async function loadEntries() {
-  const rows = await api('/payments?month=' + month);
+  const all = await api('/payments?month=' + month);
+  const day = $('#f-day').value;
+  const need = $('#f-need').value;
+  const who = $('#f-who').value.trim().toLowerCase();
+  const rows = all.filter((r) => (!day || dayKey(r.paid_at) === day)
+    && (!need || (need === 'need') === Boolean(r.needed))
+    && (!who || r.payee.toLowerCase().includes(who)));
+  const filtered = Boolean(day || need || who);
+  $('#f-clear').hidden = !filtered;
+  $('#f-total').textContent = !all.length ? '' : filtered
+    ? `${rupees(spent(rows))} shown, ${rupees(spent(all))} this month`
+    : `${rupees(spent(all))} spent this month`;
   if (!rows.length) {
-    $('#ledger').replaceChildren(el('li', {}, el('span', { textContent: 'No payments this month yet. Add one on the Pay screen.' })));
+    $('#ledger').replaceChildren(el('li', {}, el('span', { textContent: filtered ? 'Nothing matches these filters.' : 'No payments this month yet. Add one on the Pay screen.' })));
     return;
   }
-  $('#ledger').replaceChildren(...rows.map((r) => {
-    const when = new Date(r.paid_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
-    const toggle = el('button', {
-      className: r.needed ? 'need' : 'want',
-      textContent: r.needed ? 'Needed' : 'Not needed',
-      title: 'Change between needed and not needed',
-      onclick: () => api('/payments/' + r.id, 'PATCH', { needed: !r.needed }).then(loadEntries).catch((e) => toast(e.message)),
-    });
-    const remove = el('button', {
-      textContent: 'Delete',
-      onclick: () => confirm(`Delete ${rupees(r.amount_paise)} to ${r.payee}?`) &&
-        api('/payments/' + r.id, 'DELETE').then(loadEntries).catch((e) => toast(e.message)),
-    });
-    return el('li', {},
-      el('strong', { textContent: r.payee }),
-      el('span', { className: 'sum', textContent: rupees(r.amount_paise) }),
-      el('small', { textContent: [when, r.category, r.note === r.category ? '' : r.note].filter(Boolean).join(', ') }),
-      el('span', { className: 'actions' }, toggle, remove),
-    );
-  }));
+  const items = [];
+  let heading = '';
+  for (const r of rows) {
+    const key = dayKey(r.paid_at);
+    if (key !== heading) {
+      heading = key;
+      items.push(el('li', { className: 'day' }, el('h3', { textContent: dayName(key) }),
+        el('span', { textContent: rupees(spent(rows.filter((x) => dayKey(x.paid_at) === key))) })));
+    }
+    items.push(entry(r, all));
+  }
+  $('#ledger').replaceChildren(...items);
 }
+
+function entry(r, all) {
+  const status = r.status || 'paid';
+  const time = new Date(r.paid_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+  const copy = status === 'paid' && all.some((x) => x.id !== r.id && (x.status || 'paid') === 'paid'
+    && x.amount_paise === r.amount_paise && x.payee.toLowerCase() === r.payee.toLowerCase() && Math.abs(x.paid_at - r.paid_at) < 600000);
+  const label = { paid: 'Paid', failed: 'Failed, not counted', cancelled: 'Cancelled, not counted' }[status];
+  const toggle = el('button', {
+    className: r.needed ? 'need' : 'want',
+    textContent: r.needed ? 'Needed' : 'Not needed',
+    title: 'Change between needed and not needed',
+    onclick: () => api('/payments/' + r.id, 'PATCH', { needed: !r.needed }).then(loadEntries).catch((e) => toast(e.message)),
+  });
+  const edit = el('button', { textContent: 'Edit', onclick: () => openEdit(r).catch((e) => toast(e.message)) });
+  const remove = el('button', {
+    textContent: 'Delete',
+    onclick: () => confirm(`Delete ${rupees(r.amount_paise)} to ${r.payee}?`) &&
+      api('/payments/' + r.id, 'DELETE').then(loadEntries).catch((e) => toast(e.message)),
+  });
+  return el('li', { className: status === 'paid' ? 'item' : 'item off' },
+    el('strong', { textContent: r.payee }),
+    el('span', { className: 'sum', textContent: rupees(r.amount_paise) }),
+    el('small', { textContent: [time, label, r.category, r.note === r.category ? '' : r.note].filter(Boolean).join(', ') }),
+    ...(r.why ? [el('small', { className: 'why', textContent: 'Why: ' + r.why })] : []),
+    ...(copy ? [el('small', { className: 'copy', textContent: 'Possible duplicate. Check and delete one if so.' })] : []),
+    el('span', { className: 'actions' }, toggle, edit, remove),
+  );
+}
+
+// ---------- filters ----------
+$('#f-need').addEventListener('change', () => loadEntries().catch((e) => toast(e.message)));
+$('#f-who').addEventListener('input', () => loadEntries().catch((e) => toast(e.message)));
+$('#f-day').addEventListener('change', () => {
+  const day = $('#f-day').value;
+  if (day) {
+    month = day.slice(0, 7);
+    document.querySelectorAll('.month').forEach((i) => (i.value = month));
+  }
+  loadEntries().catch((e) => toast(e.message));
+});
+function clearFilters() {
+  for (const id of ['f-day', 'f-need', 'f-who']) $('#' + id).value = '';
+}
+$('#f-clear').addEventListener('click', () => { clearFilters(); loadEntries().catch((e) => toast(e.message)); });
+
+// ---------- edit a payment ----------
+let editing = null;
+async function openEdit(r) {
+  editing = r.id;
+  $('#e-amount').value = r.amount_paise / 100;
+  $('#e-payee').value = r.payee;
+  $('#e-note').value = r.note;
+  $('#e-category').value = r.category;
+  $('#e-need').value = String(Boolean(r.needed));
+  $('#e-status').value = r.status || 'paid';
+  $('#e-when').value = new Date(r.paid_at + IST_MS).toISOString().slice(0, 16);
+  $('#e-error').textContent = '';
+  $('#edit').showModal();
+}
+$('#e-cancel').addEventListener('click', () => $('#edit').close());
+$('#edit-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('/payments/' + editing, 'PUT', {
+      amount: $('#e-amount').value, payee: $('#e-payee').value, note: $('#e-note').value,
+      category: $('#e-category').value, needed: $('#e-need').value === 'true', status: $('#e-status').value,
+      paidAt: Date.parse($('#e-when').value + ':00+05:30'),
+    });
+    $('#edit').close();
+    toast('Changes saved');
+    await loadEntries();
+  } catch (err) {
+    $('#e-error').textContent = err.message;
+  }
+});
 
 // ---------- monthly bill and graphs ----------
 function bars(values, labels, titles) {
@@ -547,9 +651,41 @@ async function loadHome() {
 
 const card = (title, ...children) => el('div', { className: 'card' }, el('h3', { textContent: title }), ...children);
 
+// The things the totals alone do not tell you.
+function insights(s) {
+  const lines = [];
+  const add = (label, value) => lines.push(row(label, value));
+  if (s.budget) {
+    add('Spent of budget', `${rupees(s.total)} of ${rupees(s.budget)}`);
+    lines.push(meter((s.total / s.budget) * 100));
+    add(s.total > s.budget ? 'Over budget by' : 'Left to spend', rupees(Math.abs(s.budget - s.total)));
+  }
+  add('Average per day', rupees(s.average));
+  if (s.categories.length) add('Top type', `${s.categories[0][0]} (${Math.round((s.categories[0][1] / s.total) * 100)}%)`);
+  if (s.projected !== null && s.total) add('Month-end estimate', rupees(s.projected));
+
+  const notes = [];
+  const before = s.current ? s.prevByNow : s.prevTotal;
+  if (before) {
+    const diff = s.total - before;
+    notes.push(`${rupees(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than ${s.current ? 'by this day last month' : 'the month before'}.`);
+  } else notes.push('No spending last month to compare with yet.');
+  if (s.budget && s.current && s.total) {
+    const gap = s.projected - s.budget;
+    notes.push(gap > 0 ? `At this pace you will end ${rupees(gap)} over budget.` : `At this pace you will end ${rupees(-gap)} under budget.`);
+    const left = s.budget - s.total;
+    const daysLeft = s.days - s.elapsed + 1;
+    if (left > 0) notes.push(`To stay inside it, spend at most ${rupees(Math.floor(left / daysLeft))} a day.`);
+  }
+  if (s.current && s.elapsed < 7) notes.push('It is early in the month, so the estimate is rough.');
+  return card('What it means', ...lines, ...notes.map((t) => el('p', { className: 'note', textContent: t })));
+}
+
 async function loadBill() {
   const s = await api('/summary?month=' + month);
   const parts = [el('div', { className: 'hero' }, ...summaryCard(s))];
+
+  parts.push(insights(s));
 
   if (s.total) {
     const needShare = Math.round((s.needed / s.total) * 100);
@@ -620,6 +756,7 @@ async function start() {
     new Option('Choose for me', ''),
     ...Object.keys(categories).map((c) => new Option(c, c)),
   );
+  $('#e-category').replaceChildren(...Object.keys(categories).map((c) => new Option(c, c)));
   const s = await api('/summary');
   $('#budget').value = s.budget ? s.budget / 100 : '';
   $('#chips').replaceChildren(...Object.keys(categories).filter((c) => c !== 'Other')

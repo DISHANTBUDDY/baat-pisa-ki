@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=11">
+  <link rel="stylesheet" href="styles.css?v=12">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -64,6 +64,7 @@
             <label class="field">Note
               <input id="note" maxlength="140" placeholder="What was it for? e.g. lunch, auto" required>
             </label>
+            <p class="hint" id="guessed" aria-live="polite"></p>
             <label class="field">Type
               <select id="category"><option value="">Choose for me</option></select>
             </label>
@@ -81,8 +82,7 @@
           </div>
 
           <p class="error" id="pay-error" role="alert"></p>
-          <button type="button" class="btn primary" id="copy-upi">Copy UPI ID</button>
-          <button type="button" class="btn ghost" id="make-qr">Save QR to pay</button>
+          <button type="button" class="btn primary" id="make-qr">Save QR to pay</button>
           <button class="btn outline">Save as paid</button>
         </form>
       </section>
@@ -92,6 +92,13 @@
           <h2>History</h2>
           <input type="month" class="month" aria-label="Month">
         </div>
+        <div class="filters">
+          <input id="f-who" type="search" placeholder="Search paid to" aria-label="Search by who you paid">
+          <label>Date<input id="f-day" type="date"></label>
+          <label>Need<select id="f-need"><option value="">All</option><option value="need">Needed</option><option value="want">Not needed</option></select></label>
+          <button type="button" id="f-clear" hidden>Clear filters</button>
+        </div>
+        <p class="f-total" id="f-total"></p>
         <ul class="ledger" id="ledger"></ul>
         <button type="button" class="btn ghost" id="csv">Download as Excel file (CSV)</button>
       </section>
@@ -121,7 +128,7 @@
           </label>
         </div>
       </section>
-      <p class="version">Version 11</p>
+      <p class="version">Version 12</p>
     </main>
   </div>
 
@@ -152,7 +159,8 @@
     <p class="ask" id="paid-text"></p>
     <p class="hint">Check your UPI app for the success screen.</p>
     <button type="button" class="btn primary" id="paid-yes">Yes, save it</button>
-    <button type="button" class="btn outline" id="paid-no">No, I did not pay</button>
+    <button type="button" class="btn outline" id="paid-failed">It failed</button>
+    <button type="button" class="btn outline" id="paid-no">No, I cancelled it</button>
   </dialog>
 
   <dialog id="quiz" aria-label="Your spending choices">
@@ -174,13 +182,29 @@
     <button type="button" class="btn outline" id="details-cancel">Cancel</button>
   </dialog>
 
+  <dialog id="edit" aria-label="Edit payment">
+    <form id="edit-form" novalidate>
+      <p class="ask">Edit payment</p>
+      <label class="field">Amount (₹)<input id="e-amount" type="number" inputmode="decimal" step="0.01"></label>
+      <label class="field">Paid to<input id="e-payee" maxlength="80"></label>
+      <label class="field">Note<input id="e-note" maxlength="140"></label>
+      <label class="field">Type<select id="e-category"></select></label>
+      <label class="field">Need<select id="e-need"><option value="true">Needed</option><option value="false">Not needed</option></select></label>
+      <label class="field">Status<select id="e-status"><option value="paid">Paid</option><option value="failed">Failed</option><option value="cancelled">Cancelled</option></select></label>
+      <label class="field">Date and time<input id="e-when" type="datetime-local"></label>
+      <p class="error" id="e-error" role="alert"></p>
+      <button class="btn primary">Save changes</button>
+      <button type="button" class="btn outline" id="e-cancel">Cancel</button>
+    </form>
+  </dialog>
+
   <div id="toast" role="status"></div>
 
-  <script src="jsqr.js?v=11"></script>
-  <script src="qrcode.js?v=11"></script>
-  <script src="rules.js?v=11"></script>
-  <script src="store.js?v=11"></script>
-  <script src="app.js?v=11"></script>
-  <script src="ui.js?v=11"></script>
+  <script src="jsqr.js?v=12"></script>
+  <script src="qrcode.js?v=12"></script>
+  <script src="rules.js?v=12"></script>
+  <script src="store.js?v=12"></script>
+  <script src="app.js?v=12"></script>
+  <script src="ui.js?v=12"></script>
 </body>
 </html>
