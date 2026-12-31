@@ -1,83 +1,239 @@
-// Looks only: the moving hero, scroll drift and touch feedback. The app works without it.
+// Looks only: the 3D coin, motion and touch feedback. The app works without it.
 (() => {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const wrap = document.querySelector('.hero-wrap');
-  const canvas = document.getElementById('flow');
+  const $$ = (s) => document.querySelector(s);
+  const wrap = $$('.hero-wrap');
+  const canvas = $$('#coin');
 
-  // ---------- WebGL hero: slow orange ribbons ----------
-  const gl = canvas.getContext('webgl', { antialias: false, powerPreference: 'low-power' });
-  if (gl) {
-    const vertex = 'attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }';
-    const fragment = `
-      precision mediump float;
-      uniform vec2 size; uniform float time; uniform float scroll;
-      void main() {
-        vec2 uv = gl_FragCoord.xy / size;
-        vec3 ink = vec3(0.043);
-        vec3 accent = vec3(0.941, 0.392, 0.137);
-        vec3 colour = ink;
-        for (float i = 0.0; i < 3.0; i++) {
-          float y = 0.45 + 0.17 * i
-            + 0.13 * sin(uv.x * (3.0 + i) + time * (0.35 + 0.12 * i) + i * 2.0 + scroll * 3.0)
-            + 0.05 * sin(uv.x * 9.0 - time * 0.5 + i);
-          float d = abs(uv.y - y);
-          colour += accent * (0.55 - 0.13 * i) * exp(-d * (9.0 + 4.0 * i));
-          colour += accent * 0.5 * smoothstep(0.006, 0.0, d);
-        }
-        gl_FragColor = vec4(colour, 1.0);
-      }`;
-    const shader = (type, source) => {
-      const s = gl.createShader(type);
-      gl.shaderSource(s, source);
-      gl.compileShader(s);
-      return s;
+  // ---------- wordmark: letters rise one by one ----------
+  const mark = $$('.wordmark');
+  mark.setAttribute('aria-label', mark.textContent);
+  mark.replaceChildren(...[...mark.textContent].map((ch, i) => {
+    const s = document.createElement('span');
+    s.textContent = ch === ' ' ? '\u00a0' : ch;
+    s.style.animationDelay = i * 45 + 'ms';
+    s.setAttribute('aria-hidden', 'true');
+    return s;
+  }));
+
+  // ---------- the coin ----------
+  let kick = () => {};
+  const gl = canvas.getContext('webgl', { antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' });
+  if (gl) startCoin();
+  else wrap.classList.add('flat');
+
+  function startCoin() {
+    // The face is a height picture: white is raised, black is flat.
+    const art = document.createElement('canvas');
+    art.width = art.height = 512;
+    const paint = () => {
+      const c = art.getContext('2d');
+      c.fillStyle = '#000'; c.fillRect(0, 0, 512, 512);
+      c.strokeStyle = c.fillStyle = '#fff';
+      c.filter = 'blur(1.5px)';
+      c.lineWidth = 16; c.beginPath(); c.arc(256, 256, 238, 0, 7); c.stroke();
+      c.lineWidth = 5; c.beginPath(); c.arc(256, 256, 172, 0, 7); c.stroke();
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = '600 250px "Anek Latin", sans-serif';
+      c.fillText('₹', 256, 266);
+      c.font = '700 40px "Anek Latin", sans-serif';
+      const words = 'BAAT PISA KI  ●  BAAT PISA KI  ●  ';
+      [...words].forEach((ch, i) => {
+        c.save(); c.translate(256, 256); c.rotate((i / words.length) * Math.PI * 2); c.fillText(ch, 0, -204); c.restore();
+      });
     };
-    const program = gl.createProgram();
-    gl.attachShader(program, shader(gl.VERTEX_SHADER, vertex));
-    gl.attachShader(program, shader(gl.FRAGMENT_SHADER, fragment));
-    gl.linkProgram(program);
-    if (gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      gl.useProgram(program);
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-      const p = gl.getAttribLocation(program, 'p');
-      gl.enableVertexAttribArray(p);
-      gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-      const uniform = (name) => gl.getUniformLocation(program, name);
-      const uSize = uniform('size'), uTime = uniform('time'), uScroll = uniform('scroll');
-      let visible = true;
-      let frame = 0;
-      let last = 0;
-      const draw = (ms) => {
-        frame = 0;
-        if (ms - last > 33 || still) { // about 30 frames a second, to save battery
-          last = ms;
-          const w = Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 1.5));
-          const h = Math.round(canvas.clientHeight * Math.min(devicePixelRatio, 1.5));
-          if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
-          gl.uniform2f(uSize, w, h);
-          gl.uniform1f(uTime, ms / 1000);
-          gl.uniform1f(uScroll, scrollY / 600);
-          gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    const vs = `
+      attribute vec3 pos; attribute vec3 nor; attribute vec2 uv;
+      uniform float yaw, pitch, aspect, size;
+      varying vec3 vN, vT, vB, vP; varying vec2 vUv;
+      vec3 turn(vec3 v) {
+        float c = cos(yaw), s = sin(yaw); v = vec3(c*v.x + s*v.z, v.y, -s*v.x + c*v.z);
+        float d = cos(pitch), e = sin(pitch); v = vec3(v.x, d*v.y - e*v.z, e*v.y + d*v.z);
+        float r = -0.16; return vec3(cos(r)*v.x - sin(r)*v.y, sin(r)*v.x + cos(r)*v.y, v.z);
+      }
+      void main() {
+        vec3 p = turn(pos);
+        vN = turn(nor);
+        vT = turn(vec3(nor.z < 0.0 ? -1.0 : 1.0, 0.0, 0.0));
+        vB = turn(vec3(0.0, 1.0, 0.0));
+        vP = p; vUv = uv;
+        float w = 3.6 - p.z;
+        gl_Position = vec4(p.x * 3.6 * size / aspect, p.y * 3.6 * size, -p.z * 0.4 * w, w);
+      }`;
+    const fs = `
+      precision mediump float;
+      uniform sampler2D art; uniform float face;
+      varying vec3 vN, vT, vB, vP; varying vec2 vUv;
+      void main() {
+        vec3 n = normalize(vN);
+        float h = 0.0;
+        if (face > 0.5) {
+          float e = 1.0 / 256.0;
+          h = texture2D(art, vUv).r;
+          float dx = texture2D(art, vUv + vec2(e, 0.0)).r - texture2D(art, vUv - vec2(e, 0.0)).r;
+          float dy = texture2D(art, vUv + vec2(0.0, e)).r - texture2D(art, vUv - vec2(0.0, e)).r;
+          n = normalize(n - 1.3 * (dx * normalize(vT) + dy * normalize(vB)));
         }
-        run();
-      };
-      // Draw only while the hero is on screen and the app is open.
-      const run = () => { if (!still && visible && !document.hidden && !frame) frame = requestAnimationFrame(draw); };
-      new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; run(); }).observe(wrap);
-      document.addEventListener('visibilitychange', run);
-      if (still) requestAnimationFrame(draw);
-      run();
+        vec3 eye = normalize(vec3(0.0, 0.0, 3.6) - vP);
+        vec3 r = reflect(-eye, n);
+        float key = max(dot(n, normalize(vec3(-0.5, 0.7, 0.8))), 0.0);
+        float gloss = pow(max(dot(r, normalize(vec3(-0.4, 0.6, 0.7))), 0.0), 24.0);
+        float strip = smoothstep(0.25, 0.0, abs(r.x + r.y * 0.5 - 0.35));
+        float edge = pow(1.0 - max(dot(n, eye), 0.0), 2.0);
+        vec3 accent = vec3(0.941, 0.392, 0.137);
+        vec3 cream = vec3(0.961, 0.945, 0.922);
+        vec3 dark = vec3(0.045) + vec3(0.09) * key + accent * (0.55 * edge + 0.22 * strip);
+        vec3 light = cream * (0.45 + 0.62 * key);
+        gl_FragColor = vec4(mix(dark, light, smoothstep(0.25, 0.75, h)) + gloss * 0.7, 1.0);
+      }`;
+
+    const program = gl.createProgram();
+    for (const [type, source] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, source); gl.compileShader(s); gl.attachShader(program, s);
     }
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return wrap.classList.add('flat');
+    gl.useProgram(program);
+
+    // Build the coin: front, back and a ridged edge. Each point is x y z, normal, texture spot.
+    const N = 180, T = 0.09;
+    const front = [], back = [], rim = [];
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2, b = ((i + 1) / N) * Math.PI * 2;
+      const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+      for (const [list, z, flip] of [[front, T, 1], [back, -T, -1]]) {
+        for (const [x, y] of [[0, 0], [ca, sa], [cb, sb]]) list.push(x, y, z, 0, 0, flip, 0.5 + 0.5 * x * flip, 0.5 + 0.5 * y);
+      }
+      const ridge = i % 2 ? 0.5 : -0.5;
+      const at = (x, y, z) => [x, y, z, x - y * ridge, y + x * ridge, 0, 0, 0];
+      rim.push(...at(ca, sa, T), ...at(ca, sa, -T), ...at(cb, sb, T), ...at(cb, sb, T), ...at(ca, sa, -T), ...at(cb, sb, -T));
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([...front, ...back, ...rim]), gl.STATIC_DRAW);
+    [['pos', 3, 0], ['nor', 3, 12], ['uv', 2, 24]].forEach(([name, count, offset]) => {
+      const l = gl.getAttribLocation(program, name);
+      gl.enableVertexAttribArray(l);
+      gl.vertexAttribPointer(l, count, gl.FLOAT, false, 32, offset);
+    });
+
+    const texture = gl.createTexture();
+    const upload = () => {
+      paint();
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, art);
+      gl.generateMipmap(gl.TEXTURE_2D);
+    };
+    upload();
+    const fontsReady = document.fonts.load('600 250px "Anek Latin"', '₹A').then(() => { upload(); kick(0); }).catch(() => {});
+
+    gl.enable(gl.DEPTH_TEST);
+    const u = (name) => gl.getUniformLocation(program, name);
+    const uYaw = u('yaw'), uPitch = u('pitch'), uAspect = u('aspect'), uSize = u('size'), uFace = u('face');
+
+    let spin = still ? 0 : -Math.PI * 2; // one turn as the app opens
+    let speed = 0, held = null, visible = true, frame = 0;
+
+    const draw = (ms) => {
+      frame = 0;
+      if (held === null) {
+        const home = Math.round(spin / (Math.PI * 2)) * Math.PI * 2;
+        if (Math.abs(speed) > 0.05) { spin += speed; speed *= 0.95; }
+        else spin += (home - spin) * 0.045; // settle with the ₹ facing you
+      }
+      const ratio = Math.min(devicePixelRatio, 2);
+      const w = Math.round(canvas.clientWidth * ratio), h = Math.round(canvas.clientHeight * ratio);
+      if (!w || !h) return run();
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
+      const scroll = Math.min(scrollY / 500, 1.2);
+      gl.uniform1f(uYaw, spin + (still ? 0.3 : Math.sin(ms / 1400) * 0.42) + scroll * 2.4);
+      gl.uniform1f(uPitch, (still ? 0.08 : Math.sin(ms / 1900) * 0.12) + scroll * 0.5);
+      gl.uniform1f(uAspect, w / h);
+      gl.uniform1f(uSize, Math.min(0.9, (w / h) * 0.82));
+      gl.uniform1f(uFace, 1); gl.drawArrays(gl.TRIANGLES, 0, N * 6);
+      gl.uniform1f(uFace, 0); gl.drawArrays(gl.TRIANGLES, N * 6, N * 6);
+      run();
+    };
+    const run = () => { if (!still && visible && !document.hidden && !frame) frame = requestAnimationFrame(draw); };
+    kick = (push) => { if (still) requestAnimationFrame(draw); else { speed += push; run(); } };
+
+    // Swipe sideways on the coin to spin it. Up and down still scrolls the page.
+    canvas.addEventListener('pointerdown', (e) => { held = e.clientX; speed = 0; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointermove', (e) => {
+      if (held === null) return;
+      speed = (e.clientX - held) * 0.012; spin += speed; held = e.clientX;
+    });
+    const drop = (e) => { if (held !== null && e.type === 'pointerup' && Math.abs(speed) < 0.02) speed = 0.55; held = null; };
+    canvas.addEventListener('pointerup', drop);
+    canvas.addEventListener('pointercancel', drop);
+
+    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; run(); }).observe(canvas);
+    document.addEventListener('visibilitychange', run);
+    fontsReady.finally(() => kick(0));
+    run();
   }
 
-  // ---------- scroll drift ----------
-  if (!still) addEventListener('scroll', () => wrap.style.setProperty('--drift', Math.min(scrollY * 0.18, 40) + 'px'), { passive: true });
+  // ---------- month total counts up ----------
+  const homeBox = $$('#home');
+  let shown = 0;
+  new MutationObserver(() => {
+    const total = homeBox.querySelector('.total');
+    if (!total) return;
+    const final = total.textContent;
+    const target = Number(final.replace(/[^\d.]/g, ''));
+    const from = shown;
+    shown = target;
+    total.style.setProperty('--len', Math.max(final.length, 5));
+    ticker();
+    if (still || from === target) return;
+    const start = performance.now();
+    const step = (now) => {
+      const k = Math.min((now - start) / 900, 1);
+      total.textContent = k < 1 ? '₹' + Math.round(from + (target - from) * (1 - (1 - k) ** 4)).toLocaleString('en-IN') : final;
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }).observe(homeBox, { childList: true });
 
+  // ---------- moving strip of this month's payments ----------
+  async function ticker() {
+    const rows = await api('/payments?month=' + thisMonth());
+    const words = rows.length
+      ? rows.slice(0, 8).map((r) => `${r.payee} ${rupees(r.amount_paise)}`)
+      : ['Scan', 'Write a note', 'Pay', 'Know where it went'];
+    const one = () => {
+      const group = document.createElement('div');
+      for (let i = 0; i < Math.ceil(8 / words.length); i++) {
+        for (const w of words) group.append(Object.assign(document.createElement('span'), { textContent: w }));
+      }
+      return group;
+    };
+    $$('#tape').replaceChildren(one(), one());
+  }
+
+  // ---------- scroll ----------
+  if (!still) {
+    addEventListener('scroll', () => {
+      wrap.style.setProperty('--y', Math.min(scrollY, 600) + 'px');
+      $$('.ticker').style.setProperty('--slide', -scrollY * 0.35 + 'px');
+    }, { passive: true });
+  }
   // Each screen opens from the top.
-  document.querySelector('.bar nav').addEventListener('click', () => scrollTo({ top: 0, behavior: 'instant' }));
+  $$('.bar nav').addEventListener('click', () => scrollTo({ top: 0, behavior: 'instant' }));
 
-  // ---------- touch feedback ----------
+  // ---------- touch ----------
+  const amount = $$('#amount');
+  const bump = () => { amount.classList.remove('bump'); void amount.offsetWidth; amount.classList.add('bump'); };
+  amount.addEventListener('input', bump);
+  $$('.quick').addEventListener('click', (e) => {
+    const add = Number(e.target.dataset.add);
+    if (!add) return;
+    amount.value = Math.round(((Number(amount.value) || 0) + add) * 100) / 100;
+    amount.dispatchEvent(new Event('input', { bubbles: true }));
+    navigator.vibrate?.(10);
+  });
   document.addEventListener('pointerdown', (e) => {
     const button = e.target.closest('.btn');
     if (!button || still) return;
@@ -89,14 +245,11 @@
     button.append(dot);
     setTimeout(() => dot.remove(), 600);
   });
-  const amount = document.getElementById('amount');
-  amount.addEventListener('input', () => {
-    amount.classList.remove('bump');
-    void amount.offsetWidth;
-    amount.classList.add('bump');
-  });
-  // A short buzz confirms a save.
+  // A save jumps back to the coin, spins it and buzzes.
   new MutationObserver(() => {
-    if (/^Saved/.test(document.getElementById('toast').textContent)) navigator.vibrate?.(30);
-  }).observe(document.getElementById('toast'), { childList: true });
+    if (!/^Saved( ₹|$)/.test($$('#toast').textContent)) return;
+    navigator.vibrate?.([20, 40, 30]);
+    if (!$$('#tab-pay').hidden) scrollTo({ top: 0, behavior: still ? 'instant' : 'smooth' });
+    kick(1.1);
+  }).observe($$('#toast'), { childList: true });
 })();
