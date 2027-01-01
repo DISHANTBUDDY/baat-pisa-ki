@@ -82,7 +82,7 @@
         float gloss = pow(max(dot(r, normalize(vec3(-0.4, 0.6, 0.7))), 0.0), 24.0);
         float strip = smoothstep(0.25, 0.0, abs(r.x + r.y * 0.5 - 0.35));
         float edge = pow(1.0 - max(dot(n, eye), 0.0), 2.0);
-        vec3 maroon = vec3(0.475, 0.043, 0.075);
+        vec3 maroon = vec3(0.02, 0.34, 0.25);
         vec3 cream = vec3(1.0, 0.941, 0.863);
         vec3 field = cream * (0.7 + 0.34 * key) - vec3(0.08, 0.12, 0.14) * edge - vec3(0.05, 0.09, 0.12) * strip;
         vec3 raised = maroon * (0.75 + 0.55 * key);
