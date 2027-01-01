@@ -14,6 +14,7 @@ UPI makes paying very easy, so small payments are easy to forget. By the end of 
 - Asks you for a short note
 - Works out the type (food, travel, books and more) and whether you need it, and asks you if it is not sure
 - Says **Go ahead**, **Think twice** or **Skip it**
+- Has a **Direct pay** button that opens your UPI app (some apps refuse this, so the QR way stays)
 - Makes a QR picture with the amount, which you can pay from your UPI app's gallery option (up to ₹2,000)
 - Learns your words: pick a type for a new word once and it remembers
 - Shows your history date by date, with search, filters, edit and delete

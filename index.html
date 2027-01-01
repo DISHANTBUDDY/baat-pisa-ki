@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="styles.css?v=13">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -82,7 +82,9 @@
           </div>
 
           <p class="error" id="pay-error" role="alert"></p>
-          <button type="button" class="btn primary" id="make-qr">Save QR to pay</button>
+          <button type="button" class="btn primary" id="direct-pay">Direct pay</button>
+          <p class="hint">Opens your UPI app. Some UPI apps refuse this, mostly for payments to a person. If it fails, use Save QR.</p>
+          <button type="button" class="btn ghost" id="make-qr">Save QR to pay</button>
           <button class="btn outline">Save as paid</button>
         </form>
       </section>
@@ -128,7 +130,7 @@
           </label>
         </div>
       </section>
-      <p class="version">Version 12</p>
+      <p class="version">Version 13</p>
     </main>
   </div>
 
@@ -200,11 +202,11 @@
 
   <div id="toast" role="status"></div>
 
-  <script src="jsqr.js?v=12"></script>
-  <script src="qrcode.js?v=12"></script>
-  <script src="rules.js?v=12"></script>
-  <script src="store.js?v=12"></script>
-  <script src="app.js?v=12"></script>
-  <script src="ui.js?v=12"></script>
+  <script src="jsqr.js?v=13"></script>
+  <script src="qrcode.js?v=13"></script>
+  <script src="rules.js?v=13"></script>
+  <script src="store.js?v=13"></script>
+  <script src="app.js?v=13"></script>
+  <script src="ui.js?v=13"></script>
 </body>
 </html>

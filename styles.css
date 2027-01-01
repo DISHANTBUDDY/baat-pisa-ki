@@ -149,6 +149,7 @@ select option { background: var(--surface); font-size: var(--t0); }
 .ledger li.item .actions { grid-column: 1 / -1; justify-content: start; }
 #guessed { font-size: var(--t0); margin-top: var(--s2); }
 #guessed:empty { display: none; }
+#direct-pay + .hint { text-align: center; margin-top: var(--s2); }
 #edit .field { text-align: left; margin-top: var(--s3); }
 #edit .field input, #edit .field select { font-size: var(--t1); min-height: 46px; }
 .note { margin-top: var(--s3); font-weight: 600; }

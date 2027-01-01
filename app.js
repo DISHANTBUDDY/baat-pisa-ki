@@ -153,6 +153,41 @@ async function showGuess() {
 $('#note').addEventListener('input', showGuess);
 $('#category').addEventListener('change', showGuess);
 
+// ---------- direct pay: hand the details to a UPI app ----------
+let scanned = null; // the last QR read, kept whole so a shop's own codes travel with it
+
+function payLink(upiId, amount) {
+  const am = amount.toFixed(2);
+  if (scanned?.upiId === upiId) {
+    // Change only the amount. Rebuilding a shop's link can make the UPI app reject it.
+    const raw = scanned.raw.replace(/ /g, '%20');
+    const old = /([?&]am=)([^&]*)/i.exec(raw);
+    if (!old) return `${raw}&am=${am}`;
+    return Number(old[2]) === amount ? raw : raw.replace(old[0], old[1] + am);
+  }
+  const name = encodeURIComponent($('#payee').value.trim() || upiId.split('@')[0]);
+  const note = encodeURIComponent($('#note').value.trim());
+  return `upi://pay?pa=${upiId}&pn=${name}&am=${am}&cu=INR&tn=${note}`;
+}
+function openUpi(link) {
+  location.href = link;
+  setTimeout(() => { if (!document.hidden) toast('No UPI app opened. Try this on your phone.'); }, 2000);
+}
+async function directPay() {
+  const upiId = $('#upi').value.trim();
+  const amount = Number($('#amount').value);
+  const problem = !/^[\w.-]+@[\w.-]+$/.test(upiId) ? 'Scan a QR code or type a UPI ID like name@bank.'
+    : !(amount >= 1) ? 'Enter an amount of at least ₹1.'
+    : !$('#note').value.trim() ? 'Write a note first: what is it for?'
+    : '';
+  $('#pay-error').textContent = problem;
+  if (problem) return toast(problem);
+  if (!(await detailsReady(directPay))) return;
+  setPending();
+  openUpi(payLink(upiId, amount));
+}
+$('#direct-pay').addEventListener('click', () => directPay().catch((e) => toast(e.message)));
+
 // A QR picked from the gallery can pay a person at most this much.
 const GALLERY_LIMIT = 2000;
 
@@ -402,6 +437,7 @@ function useQr(raw) {
     return false;
   }
   closeScanner();
+  scanned = { upiId: upi.upiId, raw };
   $('#guessed').textContent = '';
   $('#payee').value = upi.name.slice(0, 80);
   $('#upi').value = upi.upiId;
