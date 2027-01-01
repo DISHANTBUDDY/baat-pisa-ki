@@ -239,3 +239,107 @@ dialog::backdrop { background: rgb(50 4 8 / .7); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   html { scroll-behavior: auto; }
 }
+
+
+/* ===== Version 15: a calmer, more considered money journal ===== */
+:root {
+  --maroon: #65232b;
+  --cream: #fbf7ef;
+  --shade: #f1e8dc;
+  --soft: rgb(76 47 44 / .72);
+  --line: rgb(101 35 43 / .18);
+  --ink: #302725;
+  --paper: #fffdf9;
+  --accent: #c47b43;
+  --ease: cubic-bezier(.2,.8,.2,1);
+}
+body { color: var(--ink); background: #f5f0e7; }
+.app { min-height: 100dvh; }
+.page { width: min(100%, 1180px); margin-inline: auto; padding-top: var(--s3); }
+.bar { background: rgba(251,247,239,.94); backdrop-filter: blur(18px); box-shadow: 0 8px 28px rgb(48 39 37 / .07); }
+.brand { color: var(--maroon); letter-spacing: -.04em; }
+.hero-wrap {
+  position: relative; overflow: hidden; isolation: isolate;
+  background: linear-gradient(135deg,#65232b 0%,#7c3436 58%,#914b3e 100%);
+  border: 1px solid rgb(255 255 255 / .16);
+  box-shadow: 0 18px 42px rgb(76 34 37 / .16);
+  border-radius: 30px; padding: 25px 26px; margin-top: var(--s4);
+}
+.hero-wrap::after {
+  content: ''; position: absolute; z-index: -1; width: 230px; height: 230px;
+  right: -90px; top: -105px; border: 1px solid rgb(255 247 239 / .18);
+  border-radius: 50%; box-shadow: 0 0 0 22px rgb(255 247 239 / .035),0 0 0 48px rgb(255 247 239 / .025);
+}
+.wordmark { font-size: clamp(1.35rem,3vw,1.8rem); letter-spacing: -.035em; }
+.hero small { color: rgb(255 247 239 / .72); letter-spacing: .08em; text-transform: uppercase; font-size: .75rem; }
+.hero .total { font-size: clamp(2.5rem,7vw,4.4rem); letter-spacing: -.055em; }
+.pill { background: #f1c68d; color: #512128; }
+.card { background: var(--paper); border: 1px solid rgb(101 35 43 / .09); border-radius: 24px; padding: 22px; box-shadow: 0 8px 24px rgb(48 39 37 / .045); }
+#pay-form > .card:first-child { padding: 24px; }
+.amount-field { color: var(--soft); font-size: .95rem; }
+.amount-field span { border-color: rgb(101 35 43 / .22); }
+.amount-field b { font-size: 3.2rem; color: var(--maroon); }
+.amount-field input { color: var(--ink); font-size: clamp(3.6rem,14vw,5.7rem); letter-spacing: -.06em; }
+.quick button { background: #f8f1e8; border: 1px solid var(--line); min-height: 44px; transition: .2s ease; }
+.quick button:hover { background: var(--maroon); color: var(--cream); }
+.btn { min-height: 52px; font-size: 1rem; border-width: 1.5px; }
+.btn.primary { background: var(--maroon); color: #fffaf2; box-shadow: 0 7px 18px rgb(101 35 43 / .13); }
+.btn.ghost { background: #f4e9df; border-color: #ead9ca; color: var(--maroon); }
+.btn.outline { background: transparent; }
+.field { color: #75635e; font-size: .88rem; }
+.field input,.field select { font-size: 1.15rem; color: var(--ink); border-bottom-color: #e7dcd1; }
+.field input:focus,.field select:focus { border-color: var(--accent); box-shadow: 0 2px 0 var(--accent); }
+.slip { background: #f3e9db; border: 1px solid #e9d8c4; }
+.month-bar { align-items: center; }
+.month-bar h2 { color: var(--maroon); letter-spacing: -.055em; }
+.month { border-bottom-color: var(--line); font-size: 1rem; }
+.ledger { background: var(--paper); border: 1px solid rgb(101 35 43 / .09); border-radius: 22px; padding: 0 18px; box-shadow: 0 8px 24px rgb(48 39 37 / .04); }
+.ledger li { border-color: #eee5dc; padding: 15px 2px; }
+.ledger li.day { border-bottom: 1px solid #e8d8c8; }
+.ledger .sum { color: var(--maroon); font-size: 1.55rem; }
+.ledger .more { background: #f4e9df; }
+.tool { border-width: 1.5px; }
+.search { border-width: 1.5px; }
+#receipt > * { border: 1px solid rgb(101 35 43 / .08); box-shadow: 0 8px 24px rgb(48 39 37 / .04); }
+#receipt > .hero { background: linear-gradient(135deg,#65232b,#85433e); }
+#tab-bill > .card { margin-bottom: 14px; }
+#tab-bill h3 { font-size: 1.35rem; }
+.version { opacity: .7; padding-bottom: 1rem; }
+#toast { background: var(--ink); border-color: var(--paper); }
+:focus-visible { outline-color: var(--accent); }
+dialog { background: var(--paper); box-shadow: 0 18px 60px rgb(0 0 0 / .18); }
+dialog::backdrop { background: rgb(35 25 23 / .58); backdrop-filter: blur(4px); }
+#payqr-img { background: white; }
+@media (min-width: 820px) {
+  .app { grid-template-columns: 238px minmax(0,1fr); }
+  .bar { background: #fbf7ef; border-right: 1px solid #eadfd3; box-shadow: 8px 0 28px rgb(48 39 37 / .035); }
+  .brand { font-size: 1.55rem; }
+  .bar nav button { min-height: 54px; border-radius: 14px; }
+  .bar nav button[aria-current="page"] { background: #65232b; box-shadow: 0 6px 16px rgb(101 35 43 / .16); }
+  .page { padding: 28px 42px 48px; grid-template-columns: repeat(12,minmax(0,1fr)); align-content: start; }
+  .page > * { grid-column: 2 / 12; }
+  #tab-pay { display: grid; grid-template-columns: repeat(12,minmax(0,1fr)); gap: 18px; align-content: start; }
+  #tab-pay > .hero-wrap { grid-column: 1 / -1; margin: 0 0 4px; min-height: 210px; }
+  #pay-form { grid-column: 1 / -1; display: grid; grid-template-columns: .92fr 1.08fr; gap: 18px; align-items: start; }
+  #pay-form > .card { margin: 0; }
+  #pay-form > .card:first-child { grid-column: 1; }
+  #pay-form > .card:nth-child(2) { grid-column: 2; grid-row: 1; min-height: 100%; }
+  #pay-form > .slip { grid-column: 1 / -1; }
+  #pay-form > .error { grid-column: 1 / -1; }
+  #pay-form > .pay-dock { grid-column: 1 / -1; position: sticky; bottom: 20px; width: min(100%,420px); justify-self: end; }
+  .amount-field input { font-size: clamp(4rem,6vw,5.6rem); }
+  .hero-wrap .hero .total { font-size: 4rem; }
+  #tab-book .month-bar { grid-template-columns: 1fr auto; }
+  #tab-book .tools { grid-column: 1 / -1; }
+}
+@media (max-width: 819px) {
+  .page { padding-inline: 14px; }
+  .hero-wrap { margin-top: 10px; border-radius: 24px; }
+  .card { padding: 19px; border-radius: 21px; }
+  .bar { left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .bar nav button { min-height: 50px; }
+  .pay-dock { bottom: calc(5rem + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-wrap,.card,#tab-book > *,#tab-bill > * { animation: none !important; }
+}
