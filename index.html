@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#65232b">
+  <meta name="theme-color" content="#075b43">
   <title>Baat Pisa Ki</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=15">
+  <link rel="stylesheet" href="styles.css?v=16">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -16,30 +16,25 @@
 <body>
   <div id="app" class="app">
     <header class="bar">
-      <strong class="brand">Baat Pisa Ki</strong>
+      <strong class="brand"><span class="brand-mark">₹</span><span>Baat Pisa Ki<small>Your money, your control.</small></span></strong>
       <nav aria-label="Sections">
-        <button data-tab="pay" aria-current="page">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16"/></svg>Pay
-        </button>
-        <button data-tab="book">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>History
-        </button>
-        <button data-tab="bill">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V5M17 16V9"/></svg>Report
-        </button>
+        <button data-tab="pay" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
+        <button data-tab="bill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17M8 15v-3M13 15V8M18 15V4"/></svg><span>Insights</span></button>
+        <button data-tab="book"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>History</span></button>
+        <button data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/><path d="m19.4 15 .1.1 1.2 1-1.5 2.6-1.5-.6a8 8 0 0 1-1.5.9l-.3 1.6h-3l-.3-1.6a8 8 0 0 1-1.5-.9l-1.5.6-1.5-2.6 1.2-1a8 8 0 0 1 0-1.8l-1.2-1 1.5-2.6 1.5.6a8 8 0 0 1 1.5-.9l.3-1.6h3l.3 1.6a8 8 0 0 1 1.5.9l1.5-.6 1.5 2.6-1.2 1a8 8 0 0 1 0 1.7z"/></svg><span>Settings</span></button>
       </nav>
     </header>
 
     <main class="page">
       <section id="tab-pay">
         <div class="hero-wrap">
-          <h1 class="wordmark">Baat Pisa Ki</h1>
+          <div class="home-heading"><div><p class="eyebrow">YOUR MONEY, YOUR CONTROL</p><h1 class="wordmark">Baat Pisa Ki</h1><p class="welcome-copy">A clearer picture of your everyday spending.</p></div><div class="profile-mark" aria-hidden="true">₹</div></div>
           <div class="coin-box"><canvas id="coin" aria-hidden="true"></canvas></div>
           <div class="hero" id="home"></div>
         </div>
-        <form id="pay-form" autocomplete="off">
+        <section class="home-overview" aria-label="Monthly budget"><div class="overview-card"><span class="overview-icon">↗</span><div><small>Spent this month</small><strong id="home-spent">₹0</strong></div></div><div class="overview-card budget-card"><span class="overview-icon">◎</span><div><small>Budget left</small><strong id="home-left">Set budget</strong></div></div><div class="budget-track"><div class="budget-caption"><strong id="home-budget-label">Monthly budget not set</strong><span id="home-used">—</span></div><div class="progress-track"><i id="home-progress"></i></div></div></section><form id="pay-form" autocomplete="off">
           <div class="card">
-            <label class="amount-field">How much?
+            <label class="amount-field">Record an expense
               <span><b aria-hidden="true">₹</b><input id="amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0" required></span>
             </label>
             <div class="quick" aria-label="Add to amount">
@@ -88,7 +83,7 @@
               <button type="button" class="btn ghost" id="make-qr">Save QR to pay</button>
               <button class="btn outline">Already paid, save it</button>
             </div>
-            <button type="button" class="btn primary magnet" id="pay-open" data-menu="pay-menu" aria-expanded="false">Pay</button>
+            <button type="button" class="btn primary magnet" id="pay-open" data-menu="pay-menu" aria-expanded="false">Continue</button>
           </div>
         </form>
       </section>
@@ -121,26 +116,19 @@
           <input type="month" class="month" aria-label="Month">
         </div>
         <div id="receipt"></div>
-        <form id="budget-form" class="card">
-          <label class="field">Monthly budget (₹)
-            <input id="budget" type="number" inputmode="numeric" min="0" step="1" placeholder="8000">
-          </label>
-          <button class="btn ghost">Save budget</button>
-        </form>
-        <div class="card">
-          <h3>Your spending choices</h3>
-          <button type="button" class="btn ghost" id="quiz-open">Change my answers</button>
-        </div>
-        <div class="card">
-          <h3>Keep your records safe</h3>
-          <p class="hint">Payments are saved only on this phone. Back up once a month.</p>
-          <button type="button" class="btn primary" id="backup">Back up</button>
-          <label class="btn ghost">Restore from a backup
-            <input type="file" id="restore" accept=".json,application/json" class="sr">
-          </label>
-        </div>
+
       </section>
-      <p class="version">Version 15</p>
+      <section id="tab-settings" hidden>
+        <div class="screen-heading"><p class="eyebrow">MAKE IT YOURS</p><h2>Settings</h2><p>Set your budget and keep your records safe.</p></div>
+        <form id="budget-form" class="card settings-card">
+          <div class="settings-title"><span class="settings-icon">₹</span><div><h3>Monthly budget</h3><p>Choose a spending limit for each month.</p></div></div>
+          <label class="field">Monthly budget (₹)<input id="budget" type="number" inputmode="numeric" min="0" step="1" placeholder="8000"></label>
+          <button class="btn primary">Save budget</button>
+        </form>
+        <div class="card settings-card"><div class="settings-title"><span class="settings-icon">✓</span><div><h3>Spending preferences</h3><p>Teach the app what counts as a need or a want.</p></div></div><button type="button" class="btn ghost" id="quiz-open">Manage my answers</button></div>
+        <div class="card settings-card"><div class="settings-title"><span class="settings-icon">↻</span><div><h3>Backup & restore</h3><p>Your payments are stored on this device. Keep a backup somewhere safe.</p></div></div><button type="button" class="btn primary" id="backup">Download backup</button><label class="btn ghost">Restore from a backup<input type="file" id="restore" accept=".json,application/json" class="sr"></label><button type="button" class="btn outline" id="csv">Export transactions (CSV)</button></div>
+        <p class="settings-footnote">Baat Pisa Ki · Your financial data stays in your browser.</p>
+      </section>\n      <p class="version">Version 16</p>
     </main>
   </div>
 
@@ -212,11 +200,11 @@
 
   <div id="toast" role="status"></div>
 
-  <script src="jsqr.js?v=15"></script>
-  <script src="qrcode.js?v=15"></script>
-  <script src="rules.js?v=15"></script>
-  <script src="store.js?v=15"></script>
-  <script src="app.js?v=15"></script>
-  <script src="ui.js?v=15"></script>
+  <script src="jsqr.js?v=16"></script>
+  <script src="qrcode.js?v=16"></script>
+  <script src="rules.js?v=16"></script>
+  <script src="store.js?v=16"></script>
+  <script src="app.js?v=16"></script>
+  <script src="ui.js?v=16"></script>
 </body>
 </html>
