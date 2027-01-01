@@ -55,8 +55,8 @@
             <label class="field">UPI ID
               <input id="upi" maxlength="100" placeholder="name@bank (optional)">
             </label>
-            <label class="field">Note
-              <input id="note" maxlength="140" placeholder="What was it for? e.g. lunch, auto" required>
+            <label class="field">What was it for?
+              <input id="note" maxlength="140" placeholder="e.g. Lunch, groceries, auto" required>
             </label>
             <p class="hint" id="guessed" aria-live="polite"></p>
             <label class="field">Type
@@ -86,6 +86,10 @@
             <button type="button" class="btn primary magnet" id="pay-open" data-menu="pay-menu" aria-expanded="false">Continue</button>
           </div>
         </form>
+        <section class="recent-section">
+          <div class="section-heading"><h2>Recent activity</h2><button type="button" data-tab="book" class="text-link">See all →</button></div>
+          <ul class="recent-list" id="recent-list"><li class="recent-empty">Your latest payments will appear here.</li></ul>
+        </section>
       </section>
 
       <section id="tab-book" hidden>
