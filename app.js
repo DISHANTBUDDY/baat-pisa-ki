@@ -21,14 +21,14 @@ function toast(message) {
 
 // ---------- tabs ----------
 function openTab(name) {
-  for (const id of ['pay', 'book', 'bill']) $('#tab-' + id).hidden = id !== name;
+  for (const id of ['pay', 'book', 'bill', 'settings']) $('#tab-' + id).hidden = id !== name;
   document.querySelectorAll('[data-tab]').forEach((b) => {
     if (b.dataset.tab === name) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
   if (name === 'pay') loadHome().catch((e) => toast(e.message));
   if (name === 'book') loadEntries().catch((e) => toast(e.message));
-  if (name === 'bill') loadBill().catch((e) => toast(e.message));
+  if (name === 'bill') loadBill().catch((e) => toast(e.message));\n  if (name === 'settings') loadSettings().catch((e) => toast(e.message));
 }
 document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => openTab(b.dataset.tab)));
 
@@ -516,7 +516,7 @@ document.querySelectorAll('.month').forEach((input) => {
     month = input.value || thisMonth();
     $('#f-day').value = '';
     document.querySelectorAll('.month').forEach((i) => (i.value = month));
-    openTab($('#tab-book').hidden ? 'bill' : 'book');
+    openTab(!$('#tab-book').hidden ? 'book' : 'bill');
   });
 });
 
