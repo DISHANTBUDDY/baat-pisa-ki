@@ -28,7 +28,8 @@ function openTab(name) {
   });
   if (name === 'pay') loadHome().catch((e) => toast(e.message));
   if (name === 'book') loadEntries().catch((e) => toast(e.message));
-  if (name === 'bill') loadBill().catch((e) => toast(e.message));\n  if (name === 'settings') loadSettings().catch((e) => toast(e.message));
+  if (name === 'bill') loadBill().catch((e) => toast(e.message));
+  if (name === 'settings') loadSettings().catch((e) => toast(e.message));
 }
 document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => openTab(b.dataset.tab)));
 
@@ -684,6 +685,22 @@ function summaryCard(s) {
 async function loadHome() {
   const s = await api('/summary?month=' + thisMonth());
   $('#home').replaceChildren(...summaryCard(s));
+  $('#home-spent').textContent = rupees(s.total);
+  $('#home-left').textContent = s.budget ? rupees(Math.max(0, s.budget - s.total)) : 'Set budget';
+  $('#home-budget-label').textContent = s.budget ? `Monthly budget: ${rupees(s.budget)}` : 'Monthly budget not set';
+  const pct = s.budget ? Math.round(s.total / s.budget * 100) : 0;
+  $('#home-used').textContent = s.budget ? `${pct}% used` : 'Add a budget in Settings';
+  $('#home-progress').style.width = Math.min(pct, 100) + '%';
+  $('#home-progress').classList.toggle('over', Boolean(s.budget && s.total > s.budget));
+  const rows = (await api('/payments?month=' + thisMonth())).filter(r => (r.status || 'paid') === 'paid').slice(0, 4);
+  $('#recent-list').replaceChildren(...(rows.length ? rows.map(r => {
+    const glyph = ({'Food & dining':'🍴','Groceries':'🛒','Travel':'↗','Bills & recharge':'▤','Health':'＋','Education':'▣','Treats':'☕','Shopping':'◇'})[r.category] || '₹';
+    return el('li',{className:'recent-item'},el('span',{className:'recent-glyph',textContent:glyph}),el('span',{className:'recent-copy'},el('strong',{textContent:r.note || r.payee}),el('small',{textContent:`${r.payee} · ${new Date(r.paid_at).toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'})}`})),el('b',{textContent:rupees(r.amount_paise)}));
+  }) : [el('li',{className:'recent-empty',textContent:'No expenses yet. Add your first one above.'})]));
+}
+async function loadSettings() {
+  const s = await api('/summary');
+  $('#budget').value = s.budget ? s.budget / 100 : '';
 }
 
 const card = (title, ...children) => el('div', { className: 'card' }, el('h3', { textContent: title }), ...children);
@@ -781,6 +798,7 @@ $('#restore').addEventListener('change', async (e) => {
     const added = store.restore(await file.text());
     toast(`Restored ${added} ${added === 1 ? 'payment' : 'payments'}`);
     await loadBill();
+    await loadHome();
   } catch {
     toast('That file is not a Baat Pisa Ki backup.');
   }
