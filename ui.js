@@ -3,6 +3,7 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $$ = (s) => document.querySelector(s);
   const wrap = $$('.hero-wrap');
+  const box = $$('.coin-box');
   const canvas = $$('#coin');
 
   // ---------- wordmark: letters rise one by one ----------
@@ -81,11 +82,11 @@
         float gloss = pow(max(dot(r, normalize(vec3(-0.4, 0.6, 0.7))), 0.0), 24.0);
         float strip = smoothstep(0.25, 0.0, abs(r.x + r.y * 0.5 - 0.35));
         float edge = pow(1.0 - max(dot(n, eye), 0.0), 2.0);
-        vec3 accent = vec3(0.941, 0.392, 0.137);
-        vec3 cream = vec3(0.961, 0.945, 0.922);
-        vec3 dark = vec3(0.045) + vec3(0.09) * key + accent * (0.55 * edge + 0.22 * strip);
-        vec3 light = cream * (0.45 + 0.62 * key);
-        gl_FragColor = vec4(mix(dark, light, smoothstep(0.25, 0.75, h)) + gloss * 0.7, 1.0);
+        vec3 maroon = vec3(0.475, 0.043, 0.075);
+        vec3 cream = vec3(1.0, 0.941, 0.863);
+        vec3 field = cream * (0.7 + 0.34 * key) - vec3(0.08, 0.12, 0.14) * edge - vec3(0.05, 0.09, 0.12) * strip;
+        vec3 raised = maroon * (0.75 + 0.55 * key);
+        gl_FragColor = vec4(mix(field, raised, smoothstep(0.25, 0.75, h)) + gloss * 0.35, 1.0);
       }`;
 
     const program = gl.createProgram();
@@ -151,9 +152,10 @@
       gl.uniform1f(uYaw, spin + (still ? 0.3 : Math.sin(ms / 1400) * 0.42) + scroll * 2.4);
       gl.uniform1f(uPitch, (still ? 0.08 : Math.sin(ms / 1900) * 0.12) + scroll * 0.5);
       gl.uniform1f(uAspect, w / h);
-      gl.uniform1f(uSize, Math.min(0.9, (w / h) * 0.82));
+      gl.uniform1f(uSize, 0.9);
       gl.uniform1f(uFace, 1); gl.drawArrays(gl.TRIANGLES, 0, N * 6);
       gl.uniform1f(uFace, 0); gl.drawArrays(gl.TRIANGLES, N * 6, N * 6);
+      box.classList.add('ready');
       run();
     };
     const run = () => { if (!still && visible && !document.hidden && !frame) frame = requestAnimationFrame(draw); };
@@ -186,7 +188,6 @@
     const from = shown;
     shown = target;
     total.style.setProperty('--len', Math.max(final.length, 5));
-    ticker();
     if (still || from === target) return;
     const start = performance.now();
     const step = (now) => {
@@ -197,27 +198,10 @@
     requestAnimationFrame(step);
   }).observe(homeBox, { childList: true });
 
-  // ---------- moving strip of this month's payments ----------
-  async function ticker() {
-    const rows = (await api('/payments?month=' + thisMonth())).filter((r) => (r.status || 'paid') === 'paid');
-    const words = rows.length
-      ? rows.slice(0, 8).map((r) => `${r.payee} ${rupees(r.amount_paise)}`)
-      : ['Scan', 'Write a note', 'Pay', 'Know where it went'];
-    const one = () => {
-      const group = document.createElement('div');
-      for (let i = 0; i < Math.ceil(8 / words.length); i++) {
-        for (const w of words) group.append(Object.assign(document.createElement('span'), { textContent: w }));
-      }
-      return group;
-    };
-    $$('#tape').replaceChildren(one(), one());
-  }
-
   // ---------- scroll ----------
   if (!still) {
     addEventListener('scroll', () => {
       wrap.style.setProperty('--y', Math.min(scrollY, 600) + 'px');
-      $$('.ticker').style.setProperty('--slide', -scrollY * 0.35 + 'px');
     }, { passive: true });
   }
   // Each screen opens from the top.
@@ -245,11 +229,69 @@
     button.append(dot);
     setTimeout(() => dot.remove(), 600);
   });
-  // A save jumps back to the coin, spins it and buzzes.
+  // ---------- menus grow from the button that opened them ----------
+  function closeMenus(except) {
+    document.querySelectorAll('.menu.open').forEach((m) => {
+      if (m === except) return;
+      m.classList.remove('open');
+      document.querySelector(`[data-menu="${m.id}"]`)?.setAttribute('aria-expanded', 'false');
+    });
+  }
+  document.addEventListener('click', (e) => {
+    const opener = e.target.closest('[data-menu], .more');
+    if (opener) {
+      const menu = opener.dataset.menu ? document.getElementById(opener.dataset.menu) : opener.parentElement.querySelector('.menu');
+      closeMenus(menu);
+      // A row near the bottom opens its menu upwards.
+      if (menu.classList.contains('actions')) menu.classList.toggle('up', opener.getBoundingClientRect().bottom > innerHeight - 270);
+      opener.setAttribute('aria-expanded', String(menu.classList.toggle('open')));
+    } else if (!e.target.closest('.menu') || e.target.closest('.menu button:not(#f-clear)')) {
+      closeMenus();
+    }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenus(); });
+
+  // ---------- search that expands ----------
+  const search = $$('#search');
+  const who = $$('#f-who');
+  const openSearch = (open) => { search.classList.toggle('open', open); who.tabIndex = open ? 0 : -1; };
+  $$('#search-btn').addEventListener('click', () => {
+    const open = !search.classList.contains('open');
+    openSearch(open);
+    if (open) who.focus();
+    else if (who.value) { who.value = ''; who.dispatchEvent(new Event('input')); }
+  });
+  // The Filter button stays filled while a filter is on.
+  new MutationObserver(() => $$('#filter-btn').classList.toggle('on', Boolean($$('#f-day').value || $$('#f-need').value)))
+    .observe($$('#f-total'), { childList: true });
+
+  // ---------- magnetic buttons ----------
+  if (!still) {
+    document.querySelectorAll('.magnet').forEach((b) => {
+      const pull = (e) => {
+        const r = b.getBoundingClientRect();
+        b.style.setProperty('--mx', ((e.clientX - r.left - r.width / 2) * 0.08).toFixed(1) + 'px');
+        b.style.setProperty('--my', ((e.clientY - r.top - r.height / 2) * 0.28).toFixed(1) + 'px');
+      };
+      const release = () => { b.style.removeProperty('--mx'); b.style.removeProperty('--my'); };
+      b.addEventListener('pointermove', pull);
+      b.addEventListener('pointerdown', pull);
+      for (const type of ['pointerleave', 'pointerup', 'pointercancel']) b.addEventListener(type, release);
+    });
+  }
+
+  // ---------- button to progress: Pay fills up, then says Saved ----------
   new MutationObserver(() => {
     if (!/^Saved( ₹|$)/.test($$('#toast').textContent)) return;
     navigator.vibrate?.([20, 40, 30]);
-    if (!$$('#tab-pay').hidden) scrollTo({ top: 0, behavior: still ? 'instant' : 'smooth' });
-    kick(1.1);
+    const pay = $$('#pay-open');
+    pay.classList.add('busy');
+    pay.textContent = 'Saving';
+    setTimeout(() => { pay.textContent = 'Saved ✓'; kick(1.1); }, still ? 0 : 850);
+    setTimeout(() => {
+      pay.classList.remove('busy');
+      pay.textContent = 'Pay';
+      if (!$$('#tab-pay').hidden) scrollTo({ top: 0, behavior: still ? 'instant' : 'smooth' });
+    }, 1900);
   }).observe($$('#toast'), { childList: true });
 })();

@@ -463,6 +463,7 @@ async function openScanner() {
     const video = $('#video');
     video.srcObject = stream;
     await video.play();
+    $('.viewfinder').classList.add('live'); // the skeleton hands over to the camera
     let last = 0;
     const tick = (time) => {
       if (!stream) return;
@@ -483,6 +484,7 @@ function stopCamera() {
   cancelAnimationFrame(frame);
   stream?.getTracks().forEach((t) => t.stop());
   stream = null;
+  $('.viewfinder').classList.remove('live');
 }
 function closeScanner() {
   stopCamera();
@@ -565,9 +567,7 @@ function entry(r, all) {
     && x.amount_paise === r.amount_paise && x.payee.toLowerCase() === r.payee.toLowerCase() && Math.abs(x.paid_at - r.paid_at) < 600000);
   const label = { paid: 'Paid', failed: 'Failed, not counted', cancelled: 'Cancelled, not counted' }[status];
   const toggle = el('button', {
-    className: r.needed ? 'need' : 'want',
-    textContent: r.needed ? 'Needed' : 'Not needed',
-    title: 'Change between needed and not needed',
+    textContent: r.needed ? 'Mark as not needed' : 'Mark as needed',
     onclick: () => api('/payments/' + r.id, 'PATCH', { needed: !r.needed }).then(loadEntries).catch((e) => toast(e.message)),
   });
   const edit = el('button', { textContent: 'Edit', onclick: () => openEdit(r).catch((e) => toast(e.message)) });
@@ -579,10 +579,11 @@ function entry(r, all) {
   return el('li', { className: status === 'paid' ? 'item' : 'item off' },
     el('strong', { textContent: r.payee }),
     el('span', { className: 'sum', textContent: rupees(r.amount_paise) }),
-    el('small', { textContent: [time, label, r.category, r.note === r.category ? '' : r.note].filter(Boolean).join(', ') }),
+    el('button', { type: 'button', className: 'more', textContent: '⋯', ariaLabel: `Options for ${r.payee}` }),
+    el('small', { textContent: [time, label, r.needed ? 'Needed' : 'Not needed', r.category, r.note === r.category ? '' : r.note].filter(Boolean).join(', ') }),
     ...(r.why ? [el('small', { className: 'why', textContent: 'Why: ' + r.why })] : []),
     ...(copy ? [el('small', { className: 'copy', textContent: 'Possible duplicate. Check and delete one if so.' })] : []),
-    el('span', { className: 'actions' }, toggle, edit, remove),
+    el('div', { className: 'actions menu' }, toggle, edit, remove),
   );
 }
 
@@ -698,7 +699,7 @@ function insights(s) {
   }
   add('Average per day', rupees(s.average));
   if (s.categories.length) add('Top type', `${s.categories[0][0]} (${Math.round((s.categories[0][1] / s.total) * 100)}%)`);
-  if (s.projected !== null && s.total) add('Month-end estimate', rupees(s.projected));
+  if (s.projected !== null && s.total && s.elapsed >= 5) add('Month-end estimate', rupees(s.projected));
 
   const notes = [];
   const before = s.current ? s.prevByNow : s.prevTotal;
@@ -708,12 +709,12 @@ function insights(s) {
   } else notes.push('No spending last month to compare with yet.');
   if (s.budget && s.current && s.total) {
     const gap = s.projected - s.budget;
-    notes.push(gap > 0 ? `At this pace you will end ${rupees(gap)} over budget.` : `At this pace you will end ${rupees(-gap)} under budget.`);
+    if (s.elapsed >= 5) notes.push(gap > 0 ? `At this pace you will end ${rupees(gap)} over budget.` : `At this pace you will end ${rupees(-gap)} under budget.`);
     const left = s.budget - s.total;
     const daysLeft = s.days - s.elapsed + 1;
     if (left > 0) notes.push(`To stay inside it, spend at most ${rupees(Math.floor(left / daysLeft))} a day.`);
   }
-  if (s.current && s.elapsed < 7) notes.push('It is early in the month, so the estimate is rough.');
+  if (s.current && s.elapsed < 5) notes.push('The month-end estimate starts on the 5th, when there is enough to go on.');
   return card('What it means', ...lines, ...notes.map((t) => el('p', { className: 'note', textContent: t })));
 }
 
