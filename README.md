@@ -29,7 +29,7 @@ Riya buys lunch at **Billu Dhaba** for **₹80**.
 1. She scans the shop's QR code.
 2. She types the amount, **80**, and the note, **lunch**.
 3. The app shows: **Food, needed. Go ahead.**
-4. She taps **Save QR to pay**, opens her UPI app, picks the QR from her gallery and pays.
+4. She taps **Pay**, then **Save QR to pay**, opens her UPI app, picks the QR from her gallery and pays.
 5. She comes back and taps **Yes, save it**.
 
 At the end of the month, Riya can see how much she spent on food, and how much of her spending she really needed.

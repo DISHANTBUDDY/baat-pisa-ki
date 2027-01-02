@@ -3,136 +3,176 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#075b43">
+  <meta name="theme-color" content="#064a2f">
   <title>Baat Pisa Ki</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=16">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=18">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
+  <svg xmlns="http://www.w3.org/2000/svg" hidden><!-- icons: Lucide, ISC licence -->
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /> <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></symbol>
+    <symbol id="i-piggy-bank" viewBox="0 0 24 24"><path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z" /> <path d="M16 10h.01" /> <path d="M2 8v1a2 2 0 0 0 2 2h1" /></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" /> <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" /></symbol>
+    <symbol id="i-scan-line" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2" /> <path d="M17 3h2a2 2 0 0 1 2 2v2" /> <path d="M21 17v2a2 2 0 0 1-2 2h-2" /> <path d="M7 21H5a2 2 0 0 1-2-2v-2" /> <path d="M7 12h10" /></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+    <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="m16 9-5.5 5.5L8 12" /></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /> <path d="M12 7v5l4 2" /></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></symbol>
+    <symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+    <symbol id="i-chart-column" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16" /> <path d="M18 17V9" /> <path d="M13 17V5" /> <path d="M8 17v-3" /></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 6v6l4 2" /></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></symbol>
+    <symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /> <path d="M7 2v20" /> <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7" /></symbol>
+    <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M10 2v2" /> <path d="M14 2v2" /> <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" /> <path d="M6 2v2" /></symbol>
+    <symbol id="i-pizza" viewBox="0 0 24 24"><path d="m12 14-1 1" /> <path d="m13.75 18.25-1.25 1.42" /> <path d="M17.775 5.654a15.68 15.68 0 0 0-12.121 12.12" /> <path d="M18.8 9.3a1 1 0 0 0 2.1 7.7" /> <path d="M21.964 20.732a1 1 0 0 1-1.232 1.232l-18-5a1 1 0 0 1-.695-1.232A19.68 19.68 0 0 1 15.732 2.037a1 1 0 0 1 1.232.695z" /></symbol>
+    <symbol id="i-shopping-cart" viewBox="0 0 24 24"><path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18" /> <path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25" /> <circle cx="18" cy="20" r="2" /> <circle cx="8" cy="20" r="2" /></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" /> <circle cx="7" cy="17" r="2" /> <path d="M9 17h6" /> <circle cx="17" cy="17" r="2" /></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M12 17V7" /> <path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8" /> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /></symbol>
+    <symbol id="i-bed" viewBox="0 0 24 24"><path d="M2 4v16" /> <path d="M2 8h18a2 2 0 0 1 2 2v10" /> <path d="M2 17h20" /> <path d="M6 8v9" /></symbol>
+    <symbol id="i-heart-pulse" viewBox="0 0 24 24"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" /> <path d="M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27" /></symbol>
+    <symbol id="i-graduation-cap" viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" /> <path d="M22 10v6" /> <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" /></symbol>
+    <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 5v16" /> <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /></symbol>
+    <symbol id="i-shopping-bag" viewBox="0 0 24 24"><path d="M16 10a4 4 0 0 1-8 0" /> <path d="M3.103 6.034h17.794" /> <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" /></symbol>
+    <symbol id="i-clapperboard" viewBox="0 0 24 24"><path d="m12.296 3.464 3.02 3.956" /> <path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" /> <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> <path d="m6.18 5.276 3.1 3.899" /></symbol>
+    <symbol id="i-ellipsis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /> <circle cx="19" cy="12" r="1" /> <circle cx="5" cy="12" r="1" /></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 3v12" /> <path d="m17 8-5-5-5 5" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /></symbol>
+    <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v3" /> <path d="M16 2v3" /> <rect x="3" y="3" width="18" height="18" rx="2" /> <path d="M3 9h18" /></symbol>
+    <symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" /></symbol>
+  </svg>
+
   <div id="app" class="app">
-    <header class="bar">
-      <strong class="brand"><span class="brand-mark">₹</span><span>Baat Pisa Ki<small>Your money, your control.</small></span></strong>
-      <nav aria-label="Sections">
-        <button data-tab="pay" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
-        <button data-tab="bill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17M8 15v-3M13 15V8M18 15V4"/></svg><span>Insights</span></button>
-        <button data-tab="book"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>History</span></button>
-        <button data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/><path d="m19.4 15 .1.1 1.2 1-1.5 2.6-1.5-.6a8 8 0 0 1-1.5.9l-.3 1.6h-3l-.3-1.6a8 8 0 0 1-1.5-.9l-1.5.6-1.5-2.6 1.2-1a8 8 0 0 1 0-1.8l-1.2-1 1.5-2.6 1.5.6a8 8 0 0 1 1.5-.9l.3-1.6h3l.3 1.6a8 8 0 0 1 1.5.9l1.5-.6 1.5 2.6-1.2 1a8 8 0 0 1 0 1.7z"/></svg><span>Settings</span></button>
-      </nav>
+    <header class="top">
+      <img src="icon-192.png" alt="" width="48" height="48">
+      <div><h1 id="title">Baat Pisa Ki</h1><p id="subtitle">Your money, your control.</p></div>
+      <button type="button" class="round" id="to-settings" aria-label="Settings"><svg aria-hidden="true"><use href="#i-user"/></svg></button>
     </header>
+
+    <nav class="bar" aria-label="Sections">
+      <button data-tab="pay" aria-current="page"><svg aria-hidden="true"><use href="#i-house"/></svg><span>Home</span></button>
+      <button data-tab="bill"><svg aria-hidden="true"><use href="#i-chart-column"/></svg><span>Insights</span></button>
+      <button data-tab="book"><svg aria-hidden="true"><use href="#i-history"/></svg><span>History</span></button>
+      <button data-tab="set"><svg aria-hidden="true"><use href="#i-settings"/></svg><span>Settings</span></button>
+    </nav>
 
     <main class="page">
       <section id="tab-pay">
-        <div class="hero-wrap">
-          <div class="home-heading"><div><p class="eyebrow">YOUR MONEY, YOUR CONTROL</p><h1 class="wordmark">Baat Pisa Ki</h1><p class="welcome-copy">A clearer picture of your everyday spending.</p></div><div class="profile-mark" aria-hidden="true">₹</div></div>
-          <div class="coin-box"><canvas id="coin" aria-hidden="true"></canvas></div>
-          <div class="hero" id="home"></div>
-        </div>
-        <section class="home-overview" aria-label="Monthly budget"><div class="overview-card"><span class="overview-icon">↗</span><div><small>Spent this month</small><strong id="home-spent">₹0</strong></div></div><div class="overview-card budget-card"><span class="overview-icon">◎</span><div><small>Budget left</small><strong id="home-left">Set budget</strong></div></div><div class="budget-track"><div class="budget-caption"><strong id="home-budget-label">Monthly budget not set</strong><span id="home-used">—</span></div><div class="progress-track"><i id="home-progress"></i></div></div></section><form id="pay-form" autocomplete="off">
-          <div class="card">
-            <label class="amount-field">Record an expense
-              <span><b aria-hidden="true">₹</b><input id="amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0" required></span>
-            </label>
-            <div class="quick" aria-label="Add to amount">
-              <button type="button" data-add="10">+10</button>
-              <button type="button" data-add="50">+50</button>
-              <button type="button" data-add="100">+100</button>
-              <button type="button" data-add="500">+500</button>
-            </div>
-            <button type="button" class="btn ghost magnet" id="scan-open">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16"/></svg>Scan QR code
-            </button>
+        <div id="home"></div>
+
+        <form id="pay-form" class="card" autocomplete="off">
+          <h2><span class="dot"><svg aria-hidden="true"><use href="#i-plus"/></svg></span>Record an expense</h2>
+          <label class="amount"><span class="sr">Amount in rupees</span><b aria-hidden="true">₹</b><input id="amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0" required></label>
+          <p class="hint" id="amount-words" aria-live="polite"></p>
+          <div class="quick" aria-label="Add to amount">
+            <button type="button" data-add="10">+₹10</button>
+            <button type="button" data-add="50">+₹50</button>
+            <button type="button" data-add="100">+₹100</button>
+            <button type="button" data-add="500">+₹500</button>
           </div>
 
-          <div class="card">
-            <label class="field">Paid to
-              <input id="payee" maxlength="80" placeholder="Shop or person" required>
-            </label>
-            <label class="field">UPI ID
-              <input id="upi" maxlength="100" placeholder="name@bank (optional)">
-            </label>
-            <label class="field">What was it for?
-              <input id="note" maxlength="140" placeholder="e.g. Lunch, groceries, auto" required>
-            </label>
-            <p class="hint" id="guessed" aria-live="polite"></p>
-            <label class="field">Type
-              <select id="category"><option value="">Choose for me</option></select>
-            </label>
+          <label class="field"><span><svg aria-hidden="true"><use href="#i-user"/></svg>Paid to</span>
+            <input id="payee" maxlength="80" placeholder="Shop or person's name" required>
+          </label>
+          <label class="field"><span><svg aria-hidden="true"><use href="#i-tag"/></svg>What was it for?</span>
+            <input id="note" maxlength="140" placeholder="lunch, auto, groceries" required>
+          </label>
+          <p class="hint" id="guessed" aria-live="polite"></p>
+          <label class="field"><span><svg aria-hidden="true"><use href="#i-utensils"/></svg>Category</span>
+            <select id="category"><option value="">Choose for me</option></select>
+          </label>
+          <label class="field" id="upi-field" hidden><span><svg aria-hidden="true"><use href="#i-scan-line"/></svg>UPI ID</span>
+            <input id="upi" maxlength="100" placeholder="Filled by scanning, or type it">
+          </label>
+
+          <div class="choice" role="group" aria-label="Need or want">
+            <button type="button" data-need="true" aria-pressed="false"><svg aria-hidden="true"><use href="#i-circle-check"/></svg>Need</button>
+            <button type="button" data-need="false" aria-pressed="false"><svg aria-hidden="true"><use href="#i-star"/></svg>Want</button>
           </div>
 
-          <div class="card slip" id="slip" hidden aria-live="polite">
+          <div class="slip" id="slip" hidden aria-live="polite">
             <div class="stamp" id="stamp"></div>
             <p class="sorted" id="sorted"></p>
             <ul id="reasons"></ul>
             <div class="chips" id="chips" hidden></div>
-            <div class="choice" role="group" aria-label="Do you need this?">
-              <button type="button" data-need="true">I need it</button>
-              <button type="button" data-need="false">I just want it</button>
-            </div>
           </div>
 
           <p class="error" id="pay-error" role="alert"></p>
-          <div class="pay-dock">
+          <div class="pay-box">
             <div class="menu" id="pay-menu">
               <button type="button" class="btn primary" id="direct-pay">Direct pay</button>
-              <p class="hint">Some UPI apps refuse this. If so, use Save QR.</p>
-              <button type="button" class="btn ghost" id="make-qr">Save QR to pay</button>
-              <button class="btn outline">Already paid, save it</button>
+              <p class="hint">Opens your UPI app. Some apps refuse this.</p>
+              <button type="button" class="btn" id="make-qr">Save QR to pay</button>
+              <button type="button" class="link" id="scan-open">Scan another QR</button>
             </div>
-            <button type="button" class="btn primary magnet" id="pay-open" data-menu="pay-menu" aria-expanded="false">Continue</button>
+            <button type="button" class="btn primary" id="pay-open" aria-expanded="false"><svg aria-hidden="true"><use href="#i-scan-line"/></svg><span id="pay-label">Scan &amp; Pay</span></button>
           </div>
+          <button class="link record"><svg aria-hidden="true"><use href="#i-circle-check"/></svg>Record a payment already made</button>
+          <button type="button" class="link record upi-link" id="type-upi">Type a UPI ID instead of scanning</button>
         </form>
-        <section class="recent-section">
-          <div class="section-heading"><h2>Recent activity</h2><button type="button" data-tab="book" class="text-link">See all →</button></div>
-          <ul class="recent-list" id="recent-list"><li class="recent-empty">Your latest payments will appear here.</li></ul>
-        </section>
-      </section>
 
-      <section id="tab-book" hidden>
-        <div class="month-bar">
-          <h2>History</h2>
-          <input type="month" class="month" aria-label="Month">
-          <div class="tools">
-            <div class="search" id="search">
-              <button type="button" id="search-btn" aria-label="Search by who you paid"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
-              <input id="f-who" type="search" placeholder="Who did you pay?" aria-label="Search by who you paid" tabindex="-1">
-            </div>
-            <button type="button" class="tool" id="filter-btn" data-menu="filter-menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter</button>
-            <div class="menu" id="filter-menu">
-              <label>Date<input id="f-day" type="date"></label>
-              <label>Need<select id="f-need"><option value="">All</option><option value="need">Needed</option><option value="want">Not needed</option></select></label>
-              <button type="button" id="f-clear" hidden>Clear filters</button>
-            </div>
-          </div>
+        <div class="head">
+          <h2><svg aria-hidden="true"><use href="#i-clock"/></svg>Recent activity</h2>
+          <button type="button" class="link" id="see-all">See all <svg aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
         </div>
-        <p class="f-total" id="f-total"></p>
-        <ul class="ledger" id="ledger"></ul>
-        <button type="button" class="btn ghost" id="csv">Download as Excel file (CSV)</button>
+        <ul class="list" id="recent"></ul>
       </section>
 
       <section id="tab-bill" hidden>
-        <div class="month-bar">
-          <h2>Report</h2>
-          <input type="month" class="month" aria-label="Month">
-        </div>
+        <input type="month" class="month" aria-label="Month">
         <div id="receipt"></div>
-
       </section>
-      <section id="tab-settings" hidden>
-        <div class="screen-heading"><p class="eyebrow">MAKE IT YOURS</p><h2>Settings</h2><p>Set your budget and keep your records safe.</p></div>
-        <form id="budget-form" class="card settings-card">
-          <div class="settings-title"><span class="settings-icon">₹</span><div><h3>Monthly budget</h3><p>Choose a spending limit for each month.</p></div></div>
-          <label class="field">Monthly budget (₹)<input id="budget" type="number" inputmode="numeric" min="0" step="1" placeholder="8000"></label>
+
+      <section id="tab-book" hidden>
+        <label class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="f-who" type="search" placeholder="Search who you paid" aria-label="Search who you paid"></label>
+        <input type="month" class="month" aria-label="Month">
+        <div class="filters">
+          <input type="hidden" id="f-need">
+          <button type="button" data-filter="" aria-pressed="true">All</button>
+          <button type="button" data-filter="need" aria-pressed="false">Need</button>
+          <button type="button" data-filter="want" aria-pressed="false">Want</button>
+          <label class="date">Date<input id="f-day" type="date"></label>
+          <button type="button" id="f-clear" hidden>Clear</button>
+        </div>
+        <p class="f-total" id="f-total"></p>
+        <ul class="ledger" id="ledger"></ul>
+      </section>
+
+      <section id="tab-set" hidden>
+        <div class="card">
+          <h2>Need or Want</h2>
+          <p class="hint">Choose what counts as a need for each category.</p>
+          <button type="button" class="btn" id="quiz-open"><svg aria-hidden="true"><use href="#i-sliders-horizontal"/></svg>Change my answers</button>
+        </div>
+        <form id="budget-form" class="card">
+          <h2>Monthly budget</h2>
+          <label class="field"><span>Amount in rupees (0 for none)</span>
+            <input id="budget" type="number" inputmode="numeric" min="0" step="1" placeholder="8000">
+          </label>
           <button class="btn primary">Save budget</button>
         </form>
-        <div class="card settings-card"><div class="settings-title"><span class="settings-icon">✓</span><div><h3>Spending preferences</h3><p>Teach the app what counts as a need or a want.</p></div></div><button type="button" class="btn ghost" id="quiz-open">Manage my answers</button></div>
-        <div class="card settings-card"><div class="settings-title"><span class="settings-icon">↻</span><div><h3>Backup & restore</h3><p>Your payments are stored on this device. Keep a backup somewhere safe.</p></div></div><button type="button" class="btn primary" id="backup">Download backup</button><label class="btn ghost">Restore from a backup<input type="file" id="restore" accept=".json,application/json" class="sr"></label><button type="button" class="btn outline" id="csv">Export transactions (CSV)</button></div>
-        <p class="settings-footnote">Baat Pisa Ki · Your financial data stays in your browser.</p>
-      </section>\n      <p class="version">Version 16</p>
+        <div class="card">
+          <h2>Backup and restore</h2>
+          <p class="hint" id="backup-status"></p>
+          <button type="button" class="btn primary" id="backup"><svg aria-hidden="true"><use href="#i-download"/></svg>Back up now</button>
+          <label class="btn"><svg aria-hidden="true"><use href="#i-upload"/></svg>Restore from a backup<input type="file" id="restore" accept=".json,application/json" class="sr"></label>
+          <button type="button" class="btn" id="csv"><svg aria-hidden="true"><use href="#i-download"/></svg>Download as Excel file (CSV)</button>
+        </div>
+        <div class="card">
+          <h2><svg aria-hidden="true"><use href="#i-shield-check"/></svg>Privacy and app</h2>
+          <p class="hint">Your payments are saved only on this phone. There is no account and no server. The app does not move money by itself: you pay inside your UPI app.</p>
+          <p class="version">Version 18</p>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -180,35 +220,37 @@
     <p class="ask" id="details-title"></p>
     <div class="chips" id="details-types"></div>
     <div class="choice" id="details-need" role="group" aria-label="Do you need this?">
-      <button type="button" data-answer="true">I need it</button>
-      <button type="button" data-answer="false">I just want it</button>
+      <button type="button" data-answer="true">Need</button>
+      <button type="button" data-answer="false">Want</button>
     </div>
     <button type="button" class="btn outline" id="details-cancel">Cancel</button>
   </dialog>
 
   <dialog id="edit" aria-label="Edit payment">
     <form id="edit-form" novalidate>
-      <p class="ask">Edit payment</p>
+      <p class="ask">Payment details</p>
+      <p class="hint" id="e-why"></p>
       <label class="field">Amount (₹)<input id="e-amount" type="number" inputmode="decimal" step="0.01"></label>
       <label class="field">Paid to<input id="e-payee" maxlength="80"></label>
       <label class="field">Note<input id="e-note" maxlength="140"></label>
-      <label class="field">Type<select id="e-category"></select></label>
+      <label class="field">Category<select id="e-category"></select></label>
       <label class="field">Need<select id="e-need"><option value="true">Needed</option><option value="false">Not needed</option></select></label>
       <label class="field">Status<select id="e-status"><option value="paid">Paid</option><option value="failed">Failed</option><option value="cancelled">Cancelled</option></select></label>
       <label class="field">Date and time<input id="e-when" type="datetime-local"></label>
       <p class="error" id="e-error" role="alert"></p>
       <button class="btn primary">Save changes</button>
-      <button type="button" class="btn outline" id="e-cancel">Cancel</button>
+      <button type="button" class="btn outline" id="e-delete">Delete payment</button>
+      <button type="button" class="link" id="e-cancel">Close</button>
     </form>
   </dialog>
 
   <div id="toast" role="status"></div>
 
-  <script src="jsqr.js?v=16"></script>
-  <script src="qrcode.js?v=16"></script>
-  <script src="rules.js?v=16"></script>
-  <script src="store.js?v=16"></script>
-  <script src="app.js?v=16"></script>
-  <script src="ui.js?v=16"></script>
+  <script src="jsqr.js?v=18"></script>
+  <script src="qrcode.js?v=18"></script>
+  <script src="rules.js?v=18"></script>
+  <script src="store.js?v=18"></script>
+  <script src="app.js?v=18"></script>
+  <script src="ui.js?v=18"></script>
 </body>
 </html>

@@ -19,19 +19,47 @@ function toast(message) {
   toastTimer = setTimeout(() => ($('#toast').textContent = ''), 3500);
 }
 
+// ---------- icons ----------
+const CATEGORY_ICONS = {
+  'Food & dining': 'utensils', 'Eating out': 'coffee', 'Treats': 'pizza', 'Groceries': 'shopping-cart', 'Travel': 'car',
+  'Bills & recharge': 'receipt', 'Rent & hostel': 'bed', 'Health': 'heart-pulse', 'Education': 'graduation-cap',
+  'Books': 'book-open', 'Shopping': 'shopping-bag', 'Entertainment': 'clapperboard', 'Sent to a person': 'user',
+};
+function icon(name) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  const use = document.createElementNS(NS, 'use');
+  use.setAttribute('href', '#i-' + name);
+  svg.setAttribute('aria-hidden', 'true');
+  svg.append(use);
+  return svg;
+}
+const badge = (name) => el('span', { className: 'badge' }, icon(name));
+
 // ---------- tabs ----------
+const TITLES = {
+  pay: ['Baat Pisa Ki', 'Your money, your control.'],
+  bill: ['Insights', 'Where your money goes.'],
+  book: ['History', 'Every payment, by date.'],
+  set: ['Settings', 'Budget, backup and choices.'],
+};
 function openTab(name) {
-  for (const id of ['pay', 'book', 'bill', 'settings']) $('#tab-' + id).hidden = id !== name;
+  for (const id of Object.keys(TITLES)) $('#tab-' + id).hidden = id !== name;
   document.querySelectorAll('[data-tab]').forEach((b) => {
     if (b.dataset.tab === name) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
+  [$('#title').textContent, $('#subtitle').textContent] = TITLES[name];
+  closeMenu();
+  scrollTo({ top: 0, behavior: 'instant' });
   if (name === 'pay') loadHome().catch((e) => toast(e.message));
   if (name === 'book') loadEntries().catch((e) => toast(e.message));
   if (name === 'bill') loadBill().catch((e) => toast(e.message));
-  if (name === 'settings') loadSettings().catch((e) => toast(e.message));
+  if (name === 'set') showBackupStatus();
 }
 document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => openTab(b.dataset.tab)));
+$('#to-settings').addEventListener('click', () => openTab('set'));
+$('#see-all').addEventListener('click', () => openTab('book'));
 
 // ---------- pay ----------
 let needChoice = null;   // null until the person overrides the guess
@@ -71,8 +99,7 @@ async function runCheck() {
       : result.needed === null ? result.category
       : `${result.category}, ${result.needed ? 'needed' : 'not needed'}`;
     $('#reasons').replaceChildren(...result.reasons.map((r) => el('li', { textContent: r })));
-    document.querySelectorAll('[data-need]').forEach((b) =>
-      b.setAttribute('aria-pressed', String(result.needed !== null && (b.dataset.need === 'true') === result.needed)));
+    paintNeed(result.needed);
     // Unknown type: offer it as one-tap choices.
     $('#chips').hidden = Boolean(result.category);
     $('#slip').hidden = false;
@@ -88,12 +115,18 @@ function scheduleCheck() {
 }
 
 $('#pay-form').addEventListener('input', (e) => {
-  if (e.target.id !== 'amount') needChoice = null;
+  // A tapped Need or Want stays until the payment is saved or a new QR is scanned.
+  updatePayButton();
   scheduleCheck();
 });
 
 document.querySelectorAll('[data-need]').forEach((b) =>
-  b.addEventListener('click', () => { needChoice = b.dataset.need === 'true'; runCheck(); }));
+  b.addEventListener('click', () => { needChoice = b.dataset.need === 'true'; paintNeed(needChoice); runCheck(); }));
+
+function paintNeed(needed) {
+  document.querySelectorAll('[data-need]').forEach((b) =>
+    b.setAttribute('aria-pressed', String(needed !== null && (b.dataset.need === 'true') === needed)));
+}
 
 // Saves a payment, checking first if it looks like the same one twice.
 async function addPayment(data) {
@@ -112,11 +145,42 @@ function resetForm() {
   $('#guessed').textContent = '';
   needChoice = guess = null;
   checkCount++;
+  paintNeed(null);
+  showUpi(false);
+  updatePayButton();
 }
+
+// ---------- one payment button ----------
+const validUpi = () => /^[\w.-]+@[\w.-]+$/.test($('#upi').value.trim());
+function updatePayButton() {
+  if ($('#upi').value) showUpi(true);
+  const amount = Number($('#amount').value);
+  $('#amount-words').textContent = amount >= 1000 ? rupees(amount * 100) : '';
+  $('#pay-label').textContent = !validUpi() ? 'Scan & Pay' : amount > 0 ? `Pay ${rupees(amount * 100)}` : 'Pay';
+}
+// The UPI ID box stays out of the way until it has something in it or is asked for.
+function showUpi(show) {
+  $('#upi-field').hidden = !show;
+  $('#type-upi').hidden = show;
+}
+$('#type-upi').addEventListener('click', () => { showUpi(true); $('#upi').focus(); });
+function closeMenu() {
+  $('#pay-menu').classList.remove('open');
+  $('#pay-open').setAttribute('aria-expanded', 'false');
+}
+// Without a UPI ID the button scans; with one it offers the ways to pay.
+$('#pay-open').addEventListener('click', () => {
+  if (!validUpi()) return openScanner();
+  $('#pay-open').setAttribute('aria-expanded', String($('#pay-menu').classList.toggle('open')));
+});
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#pay-open') && (!e.target.closest('#pay-menu') || e.target.closest('#pay-menu button'))) closeMenu();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
 
 async function record() {
   if (!$('#pay-form').reportValidity()) return;
-  const button = $('#pay-form .btn.outline');
+  const button = $('#pay-form .record');
   if (button.disabled) return;
   button.disabled = true;
   try {
@@ -124,7 +188,7 @@ async function record() {
     await runCheck();
     if (guess && (!guess.category || guess.needed === null)) {
       $('#slip').scrollIntoView({ block: 'center' });
-      throw new Error(guess.category ? 'Tap "I need it" or "I just want it".' : 'Pick a type, then say if you need it.');
+      throw new Error(guess.category ? 'Tap "Need" or "Want".' : 'Pick a category, then tap Need or Want.');
     }
     clearPending();
     const saved = await addPayment({
@@ -149,7 +213,7 @@ async function showGuess() {
   const note = $('#note').value.trim();
   const picked = $('#category').value;
   const { category } = picked || !note ? { category: picked } : await api('/guess', 'POST', formData());
-  $('#guessed').textContent = !note ? '' : category ? `Type: ${category}` : 'New word to me. Pick a type and I will remember it.';
+  $('#guessed').textContent = !note ? '' : category ? `Category: ${category}` : 'New word to me. Pick a category and I will remember it.';
 }
 $('#note').addEventListener('input', showGuess);
 $('#category').addEventListener('change', showGuess);
@@ -314,7 +378,8 @@ $('#paid-yes').addEventListener('click', async () => {
     }
     clearPending();
     await runCheck();
-    toast(err.message + ' Then tap Save as paid.');
+    updatePayButton();
+    toast(err.message + ' Then tap "Record a payment already made".');
   }
 });
 
@@ -322,7 +387,6 @@ $('#paid-yes').addEventListener('click', async () => {
 $('#chips').addEventListener('click', (e) => {
   if (!e.target.dataset.type) return;
   $('#category').value = e.target.dataset.type;
-  needChoice = null;
   showGuess();
   runCheck();
 });
@@ -400,7 +464,6 @@ async function answered() {
 $('#details-types').addEventListener('click', (e) => {
   if (!e.target.dataset.type) return;
   $('#category').value = e.target.dataset.type;
-  needChoice = null;
   answered().catch((err) => toast(err.message));
 });
 document.querySelectorAll('[data-answer]').forEach((b) => b.addEventListener('click', () => {
@@ -447,7 +510,10 @@ function useQr(raw) {
   $('#category').value = '';
   needChoice = null;
   const phone = /^(\d{10})@/.exec(upi.upiId);
-  toast(phone ? `Found ${upi.name}, number ${phone[1]}` : `Found ${upi.name}`);
+  paintNeed(null);
+  updatePayButton();
+  // Say plainly that scanning is not paying.
+  toast(`QR read for ${upi.name}${phone ? ', ' + phone[1] : ''}. Not paid yet.`);
   if (!$('#amount').value) $('#amount').focus();
   runCheck();
   return true;
@@ -517,7 +583,7 @@ document.querySelectorAll('.month').forEach((input) => {
     month = input.value || thisMonth();
     $('#f-day').value = '';
     document.querySelectorAll('.month').forEach((i) => (i.value = month));
-    openTab(!$('#tab-book').hidden ? 'book' : 'bill');
+    openTab($('#tab-book').hidden ? 'bill' : 'book');
   });
 });
 
@@ -544,7 +610,8 @@ async function loadEntries() {
     ? `${rupees(spent(rows))} shown, ${rupees(spent(all))} this month`
     : `${rupees(spent(all))} spent this month`;
   if (!rows.length) {
-    $('#ledger').replaceChildren(el('li', {}, el('span', { textContent: filtered ? 'Nothing matches these filters.' : 'No payments this month yet. Add one on the Pay screen.' })));
+    $('#ledger').replaceChildren(empty(filtered ? 'Nothing matches these filters.' : 'No payments in this month.', filtered ? 'Clear filters' : 'Add an expense',
+      filtered ? () => $('#f-clear').click() : () => openTab('pay')));
     return;
   }
   const items = [];
@@ -561,53 +628,55 @@ async function loadEntries() {
   $('#ledger').replaceChildren(...items);
 }
 
+// A friendly empty state with one thing to do next.
+const empty = (message, action, run) => el('li', { className: 'empty' }, badge('wallet'),
+  el('p', { textContent: message }), el('button', { type: 'button', className: 'link', textContent: action, onclick: run }));
+
 function entry(r, all) {
   const status = r.status || 'paid';
   const time = new Date(r.paid_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
   const copy = status === 'paid' && all.some((x) => x.id !== r.id && (x.status || 'paid') === 'paid'
     && x.amount_paise === r.amount_paise && x.payee.toLowerCase() === r.payee.toLowerCase() && Math.abs(x.paid_at - r.paid_at) < 600000);
-  const label = { paid: 'Paid', failed: 'Failed, not counted', cancelled: 'Cancelled, not counted' }[status];
-  const toggle = el('button', {
-    textContent: r.needed ? 'Mark as not needed' : 'Mark as needed',
-    onclick: () => api('/payments/' + r.id, 'PATCH', { needed: !r.needed }).then(loadEntries).catch((e) => toast(e.message)),
-  });
-  const edit = el('button', { textContent: 'Edit', onclick: () => openEdit(r).catch((e) => toast(e.message)) });
-  const remove = el('button', {
-    textContent: 'Delete',
-    onclick: () => confirm(`Delete ${rupees(r.amount_paise)} to ${r.payee}?`) &&
-      api('/payments/' + r.id, 'DELETE').then(loadEntries).catch((e) => toast(e.message)),
-  });
-  return el('li', { className: status === 'paid' ? 'item' : 'item off' },
-    el('strong', { textContent: r.payee }),
+  const label = { failed: 'Failed, not counted', cancelled: 'Cancelled, not counted' }[status];
+  const button = el('button', { type: 'button', onclick: () => openEdit(r).catch((e) => toast(e.message)) },
+    badge(CATEGORY_ICONS[r.category] || 'ellipsis'),
+    el('span', { className: 'what' },
+      el('strong', { textContent: r.payee }),
+      el('small', { textContent: [time, r.note, r.needed ? 'Need' : 'Want', label].filter(Boolean).join(', ') }),
+      ...(copy ? [el('small', { className: 'copy', textContent: 'Possible duplicate' })] : []),
+    ),
     el('span', { className: 'sum', textContent: rupees(r.amount_paise) }),
-    el('button', { type: 'button', className: 'more', textContent: '⋯', ariaLabel: `Options for ${r.payee}` }),
-    el('small', { textContent: [time, label, r.needed ? 'Needed' : 'Not needed', r.category, r.note === r.category ? '' : r.note].filter(Boolean).join(', ') }),
-    ...(r.why ? [el('small', { className: 'why', textContent: 'Why: ' + r.why })] : []),
-    ...(copy ? [el('small', { className: 'copy', textContent: 'Possible duplicate. Check and delete one if so.' })] : []),
-    el('div', { className: 'actions menu' }, toggle, edit, remove),
   );
+  return el('li', { className: status === 'paid' ? 'item' : 'item off' }, button);
 }
 
 // ---------- filters ----------
-$('#f-need').addEventListener('change', () => loadEntries().catch((e) => toast(e.message)));
-$('#f-who').addEventListener('input', () => loadEntries().catch((e) => toast(e.message)));
+const reload = () => loadEntries().catch((e) => toast(e.message));
+function setNeed(value) {
+  $('#f-need').value = value;
+  document.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === value)));
+}
+document.querySelectorAll('[data-filter]').forEach((b) => b.addEventListener('click', () => { setNeed(b.dataset.filter); reload(); }));
+$('#f-who').addEventListener('input', reload);
 $('#f-day').addEventListener('change', () => {
   const day = $('#f-day').value;
   if (day) {
     month = day.slice(0, 7);
     document.querySelectorAll('.month').forEach((i) => (i.value = month));
   }
-  loadEntries().catch((e) => toast(e.message));
+  reload();
 });
-function clearFilters() {
-  for (const id of ['f-day', 'f-need', 'f-who']) $('#' + id).value = '';
-}
-$('#f-clear').addEventListener('click', () => { clearFilters(); loadEntries().catch((e) => toast(e.message)); });
+$('#f-clear').addEventListener('click', () => {
+  $('#f-day').value = $('#f-who').value = '';
+  setNeed('');
+  reload();
+});
 
 // ---------- edit a payment ----------
 let editing = null;
 async function openEdit(r) {
   editing = r.id;
+  $('#e-why').textContent = r.why ? 'Why it was marked this way: ' + r.why : '';
   $('#e-amount').value = r.amount_paise / 100;
   $('#e-payee').value = r.payee;
   $('#e-note').value = r.note;
@@ -619,6 +688,17 @@ async function openEdit(r) {
   $('#edit').showModal();
 }
 $('#e-cancel').addEventListener('click', () => $('#edit').close());
+$('#e-delete').addEventListener('click', async () => {
+  if (!confirm(`Delete ${rupees(Number($('#e-amount').value) * 100)} to ${$('#e-payee').value}?`)) return;
+  try {
+    await api('/payments/' + editing, 'DELETE');
+    $('#edit').close();
+    toast('Payment deleted');
+    await loadEntries();
+  } catch (err) {
+    $('#e-error').textContent = err.message;
+  }
+});
 $('#edit-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   try {
@@ -665,7 +745,7 @@ const meter = (percent) => {
 const monthName = (key, style = 'long') =>
   new Date(key + '-15').toLocaleString('en-IN', { month: style, ...(style === 'long' && { year: 'numeric' }) });
 
-// The orange summary card, used on the Pay and Report screens.
+// The summary card at the top of Insights.
 function summaryCard(s) {
   const parts = [
     el('small', { textContent: `Spent in ${monthName(s.month)}` }),
@@ -682,25 +762,28 @@ function summaryCard(s) {
   return parts;
 }
 
+// Home: what is spent, what is left, and the last three payments.
 async function loadHome() {
   const s = await api('/summary?month=' + thisMonth());
-  $('#home').replaceChildren(...summaryCard(s));
-  $('#home-spent').textContent = rupees(s.total);
-  $('#home-left').textContent = s.budget ? rupees(Math.max(0, s.budget - s.total)) : 'Set budget';
-  $('#home-budget-label').textContent = s.budget ? `Monthly budget: ${rupees(s.budget)}` : 'Monthly budget not set';
-  const pct = s.budget ? Math.round(s.total / s.budget * 100) : 0;
-  $('#home-used').textContent = s.budget ? `${pct}% used` : 'Add a budget in Settings';
-  $('#home-progress').style.width = Math.min(pct, 100) + '%';
-  $('#home-progress').classList.toggle('over', Boolean(s.budget && s.total > s.budget));
-  const rows = (await api('/payments?month=' + thisMonth())).filter(r => (r.status || 'paid') === 'paid').slice(0, 4);
-  $('#recent-list').replaceChildren(...(rows.length ? rows.map(r => {
-    const glyph = ({'Food & dining':'🍴','Groceries':'🛒','Travel':'↗','Bills & recharge':'▤','Health':'＋','Education':'▣','Treats':'☕','Shopping':'◇'})[r.category] || '₹';
-    return el('li',{className:'recent-item'},el('span',{className:'recent-glyph',textContent:glyph}),el('span',{className:'recent-copy'},el('strong',{textContent:r.note || r.payee}),el('small',{textContent:`${r.payee} · ${new Date(r.paid_at).toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'})}`})),el('b',{textContent:rupees(r.amount_paise)}));
-  }) : [el('li',{className:'recent-empty',textContent:'No expenses yet. Add your first one above.'})]));
-}
-async function loadSettings() {
-  const s = await api('/summary');
-  $('#budget').value = s.budget ? s.budget / 100 : '';
+  const stat = (name, label, value) => el('div', { className: 'stat' }, badge(name),
+    el('span', {}, el('small', { textContent: label }), value));
+  const left = s.budget - s.total;
+  const parts = [el('div', { className: 'stats' },
+    stat('wallet', 'Spent this month', el('strong', { textContent: rupees(s.total) })),
+    stat('piggy-bank', left < 0 && s.budget ? 'Over budget' : 'Budget left', s.budget
+      ? el('strong', { textContent: rupees(Math.abs(left)) })
+      : el('button', { type: 'button', className: 'link', textContent: 'Set budget', onclick: () => openTab('set') })))];
+  if (s.budget) {
+    const used = Math.round((s.total / s.budget) * 100);
+    parts.push(row(`Monthly budget: ${rupees(s.budget)}`, `${used}% used`), meter(used));
+  }
+  $('#home').replaceChildren(...parts);
+
+  const rows = (await api('/payments?month=' + thisMonth())).filter((r) => (r.status || 'paid') === 'paid').slice(0, 3);
+  $('#recent').replaceChildren(...(rows.length ? rows.map((r) => el('li', {}, badge(CATEGORY_ICONS[r.category] || 'ellipsis'),
+    el('span', { className: 'what' }, el('strong', { textContent: r.note || r.payee }), el('small', { textContent: dayName(dayKey(r.paid_at)) })),
+    el('span', { className: 'sum', textContent: rupees(r.amount_paise) })))
+    : [empty('No payments this month yet.', 'Scan a QR code', () => openScanner())]));
 }
 
 const card = (title, ...children) => el('div', { className: 'card' }, el('h3', { textContent: title }), ...children);
@@ -715,7 +798,7 @@ function insights(s) {
     add(s.total > s.budget ? 'Over budget by' : 'Left to spend', rupees(Math.abs(s.budget - s.total)));
   }
   add('Average per day', rupees(s.average));
-  if (s.categories.length) add('Top type', `${s.categories[0][0]} (${Math.round((s.categories[0][1] / s.total) * 100)}%)`);
+  if (s.categories.length) add('Top category', `${s.categories[0][0]} (${Math.round((s.categories[0][1] / s.total) * 100)}%)`);
   if (s.projected !== null && s.total && s.elapsed >= 5) add('Month-end estimate', rupees(s.projected));
 
   const notes = [];
@@ -769,7 +852,6 @@ $('#budget-form').addEventListener('submit', async (e) => {
   try {
     await api('/budget', 'PUT', { budget: $('#budget').value || 0 });
     toast('Budget saved');
-    await loadBill();
   } catch (err) {
     toast(err.message);
   }
@@ -785,8 +867,18 @@ function download(name, content, type) {
 function attempt(action) {
   try { action(); } catch { toast('Saved data could not be read.'); }
 }
+const LAST_BACKUP = 'baat-pisa-ki-last-backup';
+function showBackupStatus() {
+  let at = 0;
+  try { at = Number(localStorage.getItem(LAST_BACKUP)); } catch { /* treated as never */ }
+  $('#backup-status').textContent = at
+    ? `Last backup: ${new Date(at).toLocaleString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })}`
+    : 'Not backed up yet. Do it once a month.';
+}
 $('#backup').addEventListener('click', () => attempt(() => {
   download(`baat-pisa-ki-backup-${thisMonth()}.json`, store.backup(), 'application/json');
+  try { localStorage.setItem(LAST_BACKUP, String(Date.now())); } catch { /* status is optional */ }
+  showBackupStatus();
   toast('Backup downloaded. Keep a copy in Drive or email.');
 }));
 $('#csv').addEventListener('click', () => attempt(() => download('baat-pisa-ki.csv', store.csv(), 'text/csv;charset=utf-8')));
@@ -797,7 +889,6 @@ $('#restore').addEventListener('change', async (e) => {
   try {
     const added = store.restore(await file.text());
     toast(`Restored ${added} ${added === 1 ? 'payment' : 'payments'}`);
-    await loadBill();
     await loadHome();
   } catch {
     toast('That file is not a Baat Pisa Ki backup.');
